@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Template MPI</title>
+<style>
+  /* ====== KONFIGURASI WARNA (boleh diubah sesuai tema materi) ====== */
+ :root {
+  --primary: #5B21B6; 
+  --primary-tua: #4C1D95;
+  --accent: #15803D;
+  --accent-tua: #166534;
+  --tinta: #1E293B;
+  --krem: #FFFFFF;
+  --krem-2: #F8FAFC; 
+  --garis: #E2E8F0;
+  --hijau: #16A34A;
+  --hijau-tua: #15803D;
+  --salah: #991B1B; 
+  --biru-muda: #F3E8FF;
+  --bayang: 0 16px 32px rgba(91, 33, 182, 0.15);
+  --bayang-kecil: 0 8px 20px rgba(0, 0, 0, 0.05);
+}
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; width: 100%;
+    background: #DFE6E9; overflow: hidden;
+    font-family: 'Nunito', 'Segoe UI', Tahoma, system-ui, sans-serif;
+    color: var(--tinta); touch-action: manipulation;
+  }
+  #viewport { position: fixed; inset: 0; overflow: hidden; }
+  #stage {
+    position: absolute; top: 0; left: 0; width: 1280px; height: 720px;
+    transform-origin: top left; background: var(--krem-2);
+    overflow: hidden; user-select: none; border-radius: 20px;
+  }
+  .screen { position: absolute; inset: 0; display: none; flex-direction: column; }
+  .screen.active { display: flex; animation: fade .4s cubic-bezier(0.4, 0, 0.2, 1); }
+  @keyframes fade { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: none; } }
+  .bg { position: absolute; inset: 0; background-size: cover; background-position: center; z-index: 0; }
+  .bg:not(:has(img)) { background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%); }
+  .bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.8; }
+  /* ====== Topbar & Navbar ====== */
+  .topbar {
+    position: relative; z-index: 5; height: 80px; flex: 0 0 80px;
+    display: flex; align-items: center; gap: 14px; padding: 0 30px;
+    background: #FFFFFF; border-bottom: 2px solid var(--garis);
+    border-radius: 0 0 40px 40px; box-shadow: var(--bayang-kecil);
+  }
+  .topbar .judul-bar { font-weight: 800; font-size: 22px; color: var(--primary-tua); }
+  .topbar .judul-bar small { display: block; font-weight: 600; font-size: 14px; opacity: 0.7; }
+  .spacer { flex: 1; }
+  .progress-wrap { display: flex; align-items: center; gap: 12px; color: var(--primary-tua); }
+  .progress-track { width: 200px; height: 16px; border-radius: 99px; background: #E2E8F0; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent-tua)); transition: width .5s ease; }
+  .progress-label { font-size: 14px; font-weight: 800; }
+  .skor-badge {
+    background: #FFF9E6; border: 3px solid #F1C40F; padding: 6px 18px;
+    border-radius: 99px; font-weight: 900; font-size: 18px; color: #856404;
+    display: flex; align-items: center; gap: 8px; box-shadow: var(--bayang-kecil);
+  }
+  .icon-btn {
+    width: 50px; height: 50px; border: none; border-radius: 50%; cursor: pointer;
+    background: var(--krem-2); color: var(--primary); font-size: 22px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; transition: all .2s; box-shadow: var(--bayang-kecil);
+  }
+  .icon-btn:active { transform: scale(.9); }
+  .content { position: relative; z-index: 4; flex: 1; padding: 30px 40px; overflow: hidden; display: flex; flex-direction: column; }
+  .center-col { display: flex; flex-direction: column; height: 100%; min-height: 0; justify-content: center; }
+  .navbar {
+    position: relative; z-index: 5; height: 90px; flex: 0 0 90px; display: flex; align-items: center; justify-content: space-between; padding: 0 30px;
+    background: #FFFFFF; border-top: 2px solid var(--garis); border-radius: 40px 40px 0 0; box-shadow: 0 -8px 20px rgba(0,0,0,0.03);
+  }
+  .nav-btn {
+    min-width: 190px; height: 56px; padding: 0 30px; border: none; border-radius: 99px; cursor: pointer; font-size: 18px; font-weight: 800; color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px; box-shadow: var(--bayang-kecil); transition: all .2s;
+  }
+  .nav-btn:active { transform: translateY(2px) scale(.98); }
+  .nav-btn[disabled] { opacity: .4; cursor: not-allowed; }
+  .nav-back { background: #95A5A6; }
+  .nav-next { background: linear-gradient(135deg, var(--accent), var(--accent-tua)); }
+  .btn { border: none; border-radius: 99px; cursor: pointer; font-weight: 800; color: #fff; box-shadow: var(--bayang-kecil); transition: all .2s; }
+  .btn:active { transform: translateY(2px) scale(.96); }
+  .btn-merah { background: linear-gradient(135deg, var(--salah), #C0392B); }
+  .btn-biru { background: linear-gradient(135deg, #1D3557, #457B9D); }
+  .btn-kuning { background: linear-gradient(135deg, var(--accent), var(--accent-tua)); color: #fff; }
+  /* ====== JUDUL & MENU ====== */
+  #scr-judul .bg::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.22) 50%, rgba(0,0,0,0.55) 100%), linear-gradient(135deg, rgba(230,57,70,0.18) 0%, rgba(29,53,87,0.16) 100%); }
+  #scr-judul .bg img { opacity: 1; z-index: 0; } 
+  .judul-center { position: relative; z-index: 4; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; padding: 20px; }
+  .pita { background: #FFFFFF; color: var(--primary-tua); font-weight: 800; padding: 10px 28px; border-radius: 99px; font-size: 16px; box-shadow: var(--bayang-kecil); }
+  .judul-utama { color: #FFFFFF; font-size: 64px; font-weight: 900; line-height: 1.1; margin: 10px 0 0; text-shadow: 0 2px 6px rgba(0,0,0,0.65), 0 8px 24px rgba(0,0,0,0.5); }
+  .judul-sub { color: #F1FAEE; font-size: 26px; font-weight: 700; margin: 0; text-shadow: 0 2px 6px rgba(0,0,0,0.7); }
+  .mulai-btn { margin-top: 24px; height: 80px; padding: 0 60px; font-size: 28px; border-radius: 99px; }
+  .judul-topright { position: absolute; top: 24px; right: 30px; z-index: 6; display: flex; gap: 14px; }
+  .img-deco { width: 170px; height: 170px; filter: drop-shadow(0 10px 15px rgba(255,255,255,0.2)); object-fit: contain; }
+  #scr-menu .bg { background: linear-gradient(180deg, #FDF2E9, #F1FAEE); }
+  .menu-head { position: relative; z-index: 4; text-align: center; padding: 30px 20px 10px; }
+  .menu-head h2 { font-size: 38px; margin: 0; color: var(--primary-tua); font-weight: 900; }
+  .menu-cards { position: relative; z-index: 4; flex: 1; display: flex; gap: 30px; align-items: center; justify-content: center; padding: 20px 40px 40px; }
+  .menu-card {
+    width: 310px; height: 380px; border-radius: 40px; cursor: pointer; color: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    box-shadow: 0 15px 35px rgba(230, 57, 70, 0.2); transition: all .3s; padding: 30px; text-align: center; border: 4px solid rgba(255,255,255,0.3);
+  }
+  .menu-card:active { transform: scale(.98); }
+  .menu-card .img-ikon { width: 120px; height: 120px; object-fit: contain; margin-bottom: 10px; filter: drop-shadow(0 8px 10px rgba(0,0,0,0.2)); }
+  .menu-card .mc-judul { font-size: 32px; font-weight: 900; }
+  .menu-card .mc-sub { font-size: 17px; font-weight: 600; background: rgba(0,0,0,0.1); padding: 8px 16px; border-radius: 99px; }
+  .mc-belajar { background: linear-gradient(135deg, #1D3557, #457B9D); }
+  .mc-bermain { background: linear-gradient(135deg, var(--primary), var(--primary-tua)); }
+  .mc-berlatih { background: linear-gradient(135deg, var(--accent), var(--accent-tua)); }
+  /* ====== BELAJAR (SATU FRAME: GAMBAR KIRI + TEKS KANAN) ====== */
+  .belajar-frame { flex:1; display:flex; min-height:0; background:#fff; border-radius:32px; box-shadow:var(--bayang); overflow:hidden; border:3px solid var(--garis); }
+  .belajar-img-sisi { flex:0 0 35%; max-width:35%; background:linear-gradient(160deg,#FFF6ED,#FDF2E9); display:flex; align-items:center; justify-content:center; padding:16px; border-right:3px solid var(--garis); }
+  .belajar-img-sisi img { width:100%; height:100%; max-width:100%; max-height:100%; object-fit:contain; filter:drop-shadow(0 12px 18px rgba(0,0,0,0.12)); border-radius:16px; }
+  .belajar-teks-sisi { flex:1 1 65%; padding:34px 46px; overflow-y:auto; display:flex; flex-direction:column; gap:18px; }
+  .belajar-teks-sisi h2 { margin:0; font-size:34px; color:var(--primary-tua); font-weight:900; line-height:1.15; }
+  .belajar-intro { background:linear-gradient(135deg,var(--primary),var(--primary-tua)); color:#fff; padding:16px 24px; border-radius:20px; font-size:22px; font-weight:800; line-height:1.3; }
+  .belajar-isi { font-size:21px; line-height:1.6; color:var(--tinta); }
+  .belajar-isi ul { margin:10px 0 0; padding-left:22px; }
+  .belajar-isi li { margin-bottom:8px; }
+  .belajar-isi b { color: var(--primary-tua); }
+  .belajar-kuis { margin-top:auto; padding:18px 20px; background:var(--biru-muda); border:2px dashed var(--primary); border-radius:20px; }
+  .belajar-kuis .bk-tanya { font-weight:800; color:var(--primary-tua); font-size:19px; margin:0 0 12px; }
+  .belajar-kuis .bk-opsi { display:flex; gap:12px; flex-wrap:wrap; }
+  /* ====== SOAL & INTERAKTIF ====== */
+  .akt-instruksi { font-size: 22px; margin: 0 0 20px; background: #fff; padding: 12px 24px; border-radius: 16px; display: inline-block; box-shadow: var(--bayang-kecil); text-align: center; border: 2px solid var(--garis); }
+  .soal { background: #FFFFFF; border-radius: 28px; padding: 24px 30px; font-size: 24px; font-weight: 800; line-height: 1.4; margin-bottom: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); color: var(--primary-tua); border-left: 10px solid var(--primary); }
+  .opsi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .opsi { background: #FFFFFF; border: 3px solid var(--garis); border-radius: 24px; padding: 20px 24px; font-size: 22px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.02); transition: all .2s; color: var(--tinta); }
+  .opsi:hover { border-color: var(--primary); background: var(--biru-muda); }
+  .opsi .bul { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 50%; background: var(--garis); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 20px; color: var(--primary-tua); transition: all .2s; }
+  .opsi:hover .bul { background: var(--primary); color: #fff; }
+  .opsi.benar { border-color: var(--hijau-tua); background: #ECFDF5; color: var(--hijau-tua); }
+  .opsi.benar .bul { background: var(--hijau-tua); color: #fff; }
+  .opsi.salah { border-color: var(--salah); background: #FEF2F2; color: var(--salah); }
+  .opsi.salah .bul { background: var(--salah); color: #fff; }
+  .opsi-kompleks { cursor: pointer; border: 4px solid var(--garis); background: #fff; }
+  .opsi-kompleks.terpilih { border-color: var(--primary); background: var(--biru-muda); }
+  .opsi-kompleks.terpilih .bul { background: var(--primary); color: #fff; }
+  /* ====== TATA LETAK DUA SISI — khusus PG & PG Kompleks (jenjang SMA) ====== */
+  /* Sisi kiri = pertanyaan (+gambar/stimulus opsional), sisi kanan = opsi A–E */
+  .soal-split { display: flex; gap: 26px; flex: 1; min-height: 0; align-items: stretch; }
+  .soal-split .soal-kiri {
+    flex: 0 0 44%; max-width: 44%;
+    background: #FFFFFF; border-radius: 28px; padding: 26px 30px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.05); border-left: 10px solid var(--primary);
+    overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+  }
+  .soal-split .soal-kiri .soal-label { font-size: 14px; font-weight: 900; color: var(--primary); letter-spacing: 2px; text-transform: uppercase; }
+  .soal-split .soal-kiri .soal-teks { font-size: 23px; font-weight: 800; line-height: 1.45; color: var(--primary-tua); }
+  .soal-split .soal-kiri .soal-stimulus { font-size: 18px; font-weight: 600; line-height: 1.6; color: var(--tinta); background: var(--krem-2); border-radius: 16px; padding: 14px 18px; border: 1px solid var(--garis); }
+  .soal-split .soal-kiri .soal-stimulus b { color: var(--primary-tua); }
+  .soal-split .soal-kiri .soal-img { width: 100%; max-height: 240px; object-fit: contain; border-radius: 16px; background: var(--krem-2); padding: 8px; }
+  .soal-split .opsi-kanan { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; justify-content: center; }
+  .soal-split .opsi-list { display: flex; flex-direction: column; gap: 12px; }
+  .soal-split .opsi-kanan .opsi { font-size: 20px; padding: 15px 20px; }
+  .soal-split .opsi-kanan .opsi .bul { width: 40px; height: 40px; flex: 0 0 40px; font-size: 18px; }
+  .soal-split .opsi-kanan .feedback { margin-top: 6px; font-size: 18px; padding: 14px 20px; }
+  .kalimat-drag { font-size: 26px; line-height: 2; font-weight: 700; background: #fff; padding: 30px; border-radius: 28px; box-shadow: var(--bayang-kecil); border: 2px solid var(--garis); }
+  .blank-slot { display: inline-block; min-width: 120px; height: 44px; border-bottom: 4px dashed var(--primary); margin: 0 10px; vertical-align: middle; text-align: center; color: var(--primary-tua); font-weight: 900; cursor: pointer; background: var(--biru-muda); border-radius: 8px 8px 0 0; }
+  .blank-slot.terisi { border-bottom-style: solid; background: #D0EEFF; border-bottom-color: var(--primary-tua); }
+  .word-pool { display: flex; gap: 16px; margin-top: 24px; flex-wrap: wrap; justify-content: center; }
+  .word-btn { background: linear-gradient(135deg, var(--accent), var(--accent-tua)); border: none; padding: 12px 24px; font-size: 22px; font-weight: 800; border-radius: 16px; cursor: pointer; box-shadow: var(--bayang-kecil); transition: transform 0.2s; color: #fff; }
+  .word-btn:active { transform: scale(0.95); }
+  .word-btn.dipakai { opacity: 0; pointer-events: none; }
+  .jodoh-wrap { position: relative; display: flex; gap: 30px; flex: 1; min-height: 0; justify-content: center; z-index: 1; }
+  .jodoh-kol { flex: 1; display: flex; flex-direction: column; gap: 14px; justify-content: center; z-index: 2; }
+  .pair-item { 
+    position: relative; z-index: 2;
+    border: 3px solid var(--garis); background: #fff; border-radius: 24px; 
+    padding: 14px 20px; font-size: 20px; font-weight: 700; cursor: pointer; 
+    display: flex; align-items: center; justify-content: flex-start; gap: 18px; 
+    box-shadow: 0 4px 10px rgba(0,0,0,0.02); min-height: 85px; text-align: left; color: var(--tinta); transition: all 0.2s;
+  }
+  .pair-item:hover { border-color: var(--primary); background: var(--biru-muda); }
+  .pair-item img.img-pair { width: 50px; height: 50px; object-fit: contain; flex-shrink: 0; }
+  .pair-item.sel { border-color: var(--accent); background: #FFF9E6; transform: scale(1.02); box-shadow: var(--bayang-kecil); color: var(--accent-tua); }
+  .pair-item.locked { border-color: var(--hijau-tua); background: #ECFDF5; cursor: default; color: var(--hijau-tua); }
+  .pair-item.salah { border-color: var(--salah); background: #FEF2F2; animation: shake 0.4s; color: var(--salah); }
+  @keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-5px);} 75%{transform:translateX(5px);} }
+  @keyframes drawLine { to { stroke-dashoffset: 0; } }
+  .jodoh-line { stroke-dasharray: 1000; stroke-dashoffset: 1000; animation: drawLine 0.5s ease-in-out forwards; }
+  .scene-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; flex: 1; }
+  .obj-card { 
+    background: #fff; border: 3px solid var(--garis); border-radius: 28px; 
+    padding: 20px; font-size: 22px; font-weight: 700; cursor: pointer; 
+    display: flex; flex-direction: column; align-items: center; justify-content: center; 
+    gap: 16px; text-align: center; box-shadow: var(--bayang-kecil); transition: all 0.2s; color: var(--tinta);
+  }
+  .obj-card:hover { border-color: var(--primary); background: var(--biru-muda); }
+  .obj-card img.img-obj { width: auto; height: 130px; object-fit: contain; filter: drop-shadow(0 5px 8px rgba(0,0,0,0.1)); }
+  .obj-card.benar { border-color: var(--hijau-tua); background: #ECFDF5; color: var(--hijau-tua); }
+  .obj-card.salah { border-color: var(--salah); background: #FEF2F2; color: var(--salah); }
+  .urut-item { 
+    background: #fff; border: 2px solid var(--garis); border-radius: 24px; padding: 12px 20px; 
+    font-size: 20px; font-weight: 700; display: flex; align-items: center; 
+    gap: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.02); margin-bottom: 12px; 
+    min-height: 70px; color: var(--tinta);
+  }
+  .urut-item .num { background: var(--primary); color: #fff; border-radius: 50%; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; flex-shrink: 0; }
+  .urut-item > span:nth-child(2) { flex: 1; line-height: 1.3; } 
+  .urut-item .btn-kuning { flex: 0 0 auto; width: 44px; height: 44px; padding: 0; display:flex; align-items:center; justify-content:center; font-size: 18px; } 
+  .bs-grid { display: flex; gap: 24px; }
+  .bs-btn { flex: 1; height: 120px; border-radius: 40px; border: none; font-size: 36px; font-weight: 900; color: #fff; cursor: pointer; box-shadow: var(--bayang-kecil); transition: all 0.2s; }
+  .bs-btn:active { transform: scale(0.95); }
+  .bs-benar { background: linear-gradient(135deg, var(--hijau), var(--hijau-tua)); }
+  .bs-salah { background: linear-gradient(135deg, var(--salah), #C0392B); }
+  .feedback { border-radius: 24px; padding: 18px 24px; font-size: 20px; font-weight: 700; line-height: 1.5; display: none; text-align: center; margin-top: 16px; }
+  .feedback.show { display: block; }
+  .feedback.ok { background: #D1FAE5; border: 3px solid var(--hijau-tua); color: var(--hijau-tua); }
+  .feedback.no { background: #FEE2E2; border: 3px solid var(--salah); color: var(--salah); }
+  /* ====== GAME: KUMPUL (ketuk berwaktu) ====== */
+  .kumpul-hud { display: flex; justify-content: center; gap: 20px; align-items: center; margin-bottom: 14px; }
+  .kumpul-hud .hud-box { background: #fff; padding: 8px 24px; border-radius: 99px; font-weight: 900; font-size: 22px; box-shadow: var(--bayang-kecil); border: 3px solid var(--garis); }
+  .kumpul-hud .hud-time { color: var(--salah); border-color: var(--salah); }
+  .kumpul-hud .hud-coll { color: var(--hijau-tua); border-color: var(--hijau-tua); }
+  .kumpul-area { position: relative; width: 100%; flex: 1; min-height: 0; background: radial-gradient(circle at 50% 40%, #FFFDF5, #FDF2E9); border: 4px dashed var(--accent); border-radius: 28px; overflow: hidden; box-shadow: inset 0 4px 14px rgba(0,0,0,0.04); }
+  .kumpul-flag { position: absolute; width: 92px; cursor: pointer; animation: floatUp 0.25s ease; }
+  .kumpul-flag:active { transform: scale(0.85); }
+  @keyframes floatUp { from { transform: scale(0) rotate(-15deg); } to { transform: scale(1) rotate(0); } }
+  .kumpul-flag img { width: 100%; height: auto; pointer-events: none; filter: drop-shadow(0 5px 8px rgba(0,0,0,0.25)); border-radius: 4px; }
+  /* ====== GAME: SAMBUNG (lanjutkan urutan) ====== */
+  .sambung-lirik { background: linear-gradient(135deg, var(--primary), var(--primary-tua)); color:#fff; padding: 26px 30px; border-radius: 28px; font-size: 28px; font-weight: 800; text-align:center; line-height:1.4; box-shadow: var(--bayang); }
+  .sambung-opsi { display:flex; flex-direction: column; gap: 14px; margin-top: 22px; }
+  .sambung-btn { background:#fff; border: 3px solid var(--garis); border-radius: 20px; padding: 18px 24px; font-size: 23px; font-weight: 700; cursor:pointer; color: var(--tinta); transition: all 0.2s; box-shadow: 0 4px 10px rgba(0,0,0,0.02); }
+  .sambung-btn:hover { border-color: var(--primary); background: var(--biru-muda); }
+  .sambung-btn.benar { border-color: var(--hijau-tua); background:#ECFDF5; color: var(--hijau-tua); }
+  .sambung-btn.salah { border-color: var(--salah); background:#FEF2F2; color: var(--salah); }
+  /* ====== EFEK & MODAL ====== */
+  #efek-salah { position: absolute; inset: 0; z-index: 45; pointer-events: none; background: rgba(231, 76, 60, 0); transition: background 0.6s ease-out; }
+  #efek-salah.nyala { background: rgba(231, 76, 60, 0.4); transition: none; }
+  .confetti { position: absolute; width: 12px; height: 12px; z-index: 45; opacity: 1; pointer-events: none; animation: pop 1.5s cubic-bezier(0.25, 1, 0.5, 1) forwards; }
+  @keyframes pop { 0% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(0) rotate(720deg); opacity: 0; } }
+  .modal-bg { position: absolute; inset: 0; z-index: 50; background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; }
+  .modal-bg.show { display: flex; }
+  .modal { width: 800px; max-width: 90%; max-height: 85%; overflow: auto; background: #FFFFFF; border-radius: 40px; padding: 40px; position: relative; box-shadow: 0 25px 50px rgba(0,0,0,0.4); border: 3px solid var(--primary); }
+  .modal h3 { margin: 0 0 16px; font-size: 32px; color: var(--primary-tua); font-weight: 900; }
+  .modal p, .modal li, .info-tabel td { font-size: 20px; line-height: 1.6; color: var(--tinta); }
+  .modal .tutup { position: absolute; top: 24px; right: 24px; width: 44px; height: 44px; border-radius: 50%; font-weight: bold; background: var(--krem-2); color: var(--salah); display: flex; align-items: center; justify-content: center; cursor: pointer; border: 2px solid var(--garis); font-size: 20px; }
+  .input-form { width: 100%; padding: 16px 20px; font-size: 22px; font-family: inherit; font-weight: 700; color: var(--tinta); border: 3px solid var(--garis); border-radius: 16px; margin-bottom: 16px; outline: none; transition: border 0.3s; background: #fff; }
+  .input-form:focus { border-color: var(--primary); background: var(--biru-muda); }
+  .info-tabel { width: 100%; border-collapse: collapse; margin-top: 10px; background: #fff; }
+  .info-tabel td { border: 2px solid var(--garis); padding: 12px 16px; }
+  .info-tabel td:first-child { font-weight: 800; background: var(--krem-2); width: 40%; color: var(--primary-tua); }
+  .akhir { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+  .akhir h2 { font-size: 46px; color: var(--primary-tua); margin: 0; font-weight: 900; }
+  .akhir .skor-angka { font-size: 70px; font-weight: 900; color: var(--accent-tua); margin: 5px 0; text-shadow: 0 4px 10px rgba(240, 147, 43, 0.3); }
+  .akhir .identitas { font-size: 22px; font-weight: 700; background: #FFF9E6; padding: 10px 24px; border-radius: 99px; color: #856404; border: 2px solid #F1C40F; box-shadow: var(--bayang-kecil); }
+  #audio-widget {
+    position: absolute; top: 650px; left: 540px; z-index: 60; background: #FFFFFF; padding: 6px 16px; border-radius: 99px;
+    display: none; align-items: center; gap: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.08); border: 2px solid var(--garis);
+  }
+  .icon-btn-small { width: 32px; height: 32px; border: none; border-radius: 50%; background: var(--krem-2); color: var(--primary); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  #volume-slider { -webkit-appearance: none; width: 100px; height: 6px; background: #DFE6E9; border-radius: 5px; outline: none; cursor: pointer; }
+  #volume-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--primary); cursor: pointer; border: 2px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+ #scr-bermain .content {
+  position: relative;
+  z-index: 4;
+  flex: 1;
+  padding: 15px 35px !important; 
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: calc(720px - 80px - 90px); 
+  overflow: hidden;
+}
+
+#scr-bermain .center-col {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  justify-content: center !important; /* Kembali ke tengah agar estetik */
+}
+
+/* Ukuran Box Instruksi dikembalikan agar proporsional */
+#scr-bermain .akt-instruksi {
+  font-size: 18px !important; /* Dinaikkan kembali agar jelas */
+  font-weight: bold;
+  margin: 0 0 15px 0 !important;
+  padding: 8px 20px !important;
+  border-radius: 12px !important;
+}
+
+/* Mengatur jarak antar kartu gambar */
+#scr-bermain .scene-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px !important; 
+  margin-top: 5px !important;
+}
+
+/* Kartu Pilihan Jawaban kembali tebal */
+#scr-bermain .obj-card {
+  border-radius: 16px !important;
+  padding: 12px !important; 
+  font-size: 18px !important; /* Huruf pilihan dinaikkan ke 18px */
+  font-weight: 600;
+  gap: 10px !important;
+}
+
+/* Ukuran Gambar Buku dinaikkan kembali agar terlihat jelas */
+#scr-bermain .obj-card img.img-obj {
+  height: 95px !important; /* Dinaikkan ke 95px (seimbang & tidak kekecilan) */
+  width: auto !important;
+  object-fit: contain !important;
+}
+
+/* Feedback Box */
+#scr-bermain .feedback {
+  border-radius: 12px !important;
+  padding: 10px 20px !important;
+  font-size: 16px !important;
+  margin-top: 10px !important;
+}
+/* ============================================================ */
+/* KODE FIX FINAL: HALAMAN KUIS BERLATIHI & SKOR 100% UTUH    */
+/* ============================================================ */
+
+/* 1. Mengunci tinggi panggung kuis utama */
+#scr-berlatih .content {
+  position: relative;
+  z-index: 4;
+  flex: 1;
+  padding: 15px 35px !important; 
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: calc(720px - 80px - 90px) !important; 
+  overflow: hidden;
+}
+
+/* 2. Mengatur kolom kiri (soal) dan kanan (pilihan) */
+#scr-berlatih .soal-split {
+  display: flex;
+  gap: 20px !important; 
+  height: 100%;
+  min-height: 0;
+}
+
+/* 3. Kolom kanan otomatis scroll jika feedback pancingan salah muncul */
+#scr-berlatih .opsi-kanan {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  justify-content: center !important; 
+  gap: 8px !important;
+  overflow-y: auto !important; 
+  padding-right: 5px;
+}
+
+/* 4. Menipiskan tombol kuis agar teks panjang muat dan tidak tumpang tindih */
+#scr-berlatih .opsi-kanan .opsi {
+  border-radius: 16px !important; 
+  padding: 8px 16px !important;  
+  font-size: 14px !important;   
+  font-weight: 600;
+  display: flex !important;
+  align-items: center !important;
+  height: auto !important;        
+  min-height: 0 !important;
+}
+
+/* 5. Mengunci bulatan huruf kuis agar tidak gepeng */
+#scr-berlatih .opsi-kanan .opsi .bul {
+  width: 32px !important;
+  height: 32px !important;
+  flex: 0 0 32px !important; 
+  font-size: 14px !important;
+  margin-right: 12px !important;
+}
+
+/* 6. Mengatur feedback box box agar rapi */
+#scr-berlatih .feedback {
+  border-radius: 12px !important;
+  padding: 10px 20px !important;
+  font-size: 13.5px !important;
+  margin-top: 8px !important;
+}
+/* ====== PERBAIKAN AKHIR: ANGKAT TOMBOL SKOR NAIK TOTAL ====== */
+
+/* 1. Merapatkan jarak vertikal semua teks skor agar tidak memakan tempat */
+#scr-berlatih .result-container {
+  gap: 0px !important;
+}
+
+/* 2. Sedikit mengecilkan judul 'Kerja Bagus, Murid Hebat!' */
+#scr-berlatih .result-container h1 {
+  font-size: 24px !important;
+  margin: 0 0 5px 0 !important;
+}
+
+/* 3. Menghilangkan margin bawaan pada teks skor */
+#scr-berlatih .result-container p,
+#scr-berlatih .result-container div,
+#scr-berlatih .result-container h2 {
+  margin: 0 0 2px 0 !important;
+}
+
+/* 4. TRIK PAMUNGKAS: PAKSA TOMBOL MELOMPAT NAIK 40 PIKSEL */
+#scr-berlatih .result-buttons,
+#scr-berlatih .result-container .buttons,
+#scr-berlatih .content .buttons {
+  position: relative !important;
+  top: -40px !important;          /* MENARIK PAKSA TOMBOL NAIK KE ATAS SEJAUH 40 PIKSEL */
+  margin-top: 5px !important;
+  margin-bottom: 0px !important;
+  display: flex !important;
+  gap: 15px !important;
+  z-index: 999 !important;        /* Memastikan tombol berada di lapisan paling depan agar bisa diklik */
+}
+body, html {
+    background-image: url('./asset/img/bg_mpi.png') !important;
+    background-size: cover !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    background-attachment: fixed !important;
+    margin: 0;
+    padding: 0;
+}
+
+/* Jika halaman Anda memiliki background putih bawaan yang menutupi gambar, 
+   kita paksa kotak-kotak halaman tersebut menjadi transparan */
+.halaman, .section, .menu-wrapper, main, #app {
+    background: transparent !important;
+}
+/* Memaksa teks rincian, daftar poin, dan teks miring agar tidak transparan */
+#halaman-belajar p, 
+#halaman-belajar li, 
+#halaman-belajar i, 
+#halaman-belajar span,
+.box-materi, 
+.isi-materi {
+    color: #ffffff !important;       /* Mengubah warna teks menjadi putih bersih solid */
+    opacity: 1 !important;           /* Menghilangkan efek transparan (kepekatan 100%) */
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.9) !important; /* Memberikan bayangan hitam tebal di belakang teks */
+}
+
+/* Khusus untuk teks poin-poin (bullet points) agar simbolnya ikut menyala terang */
+#halaman-belajar ul, #halaman-belajar ol {
+    color: #ffffff !important;
+}
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+    
+    <div id="efek-salah"></div>
+    <section id="scr-judul" class="screen active">
+      <div class="bg"><img id="cfg-bgjudul" src="./asset/img/bg_judul.jpg" alt="" onerror="imgErr(this)"></div>
+      <div class="judul-topright">
+        <button class="icon-btn" data-sfx onclick="openModal('modal-info')" title="Informasi">i</button>
+        <button class="icon-btn" data-sfx onclick="openModal('modal-dev')" title="Pengembang">★</button>
+      </div>
+      <div class="judul-center">
+          <img src="./asset/img/logo_1.png" alt="Logo" style="max-height: 120px; margin-bottom: 20px;" onerror="imgErr(this)">
+        <h1 class="judul-utama" id="cfg-judul">Judul Materi</h1>
+        <p class="judul-sub" id="cfg-subjudul">Sub Judul Materi</p>
+        <button class="btn btn-kuning mulai-btn" data-sfx onclick="openModal('modal-login')">▶ MULAI</button>
+      </div>
+    </section>
+    <section id="scr-menu" class="screen">
+      <div class="bg"></div>
+      <div class="topbar">
+        <div class="judul-bar"><span id="cfg-judul-menu">Judul Materi</span><small>Pilih kegiatan belajarmu</small></div>
+        <div class="spacer"></div>
+        <button class="icon-btn" data-sfx onclick="goJudul()" title="Beranda">⌂</button>
+      </div>
+      <div class="menu-head">
+        <h2>Ayo menulis resensi!</h2>
+        <p>Mulailah dari <b>Belajar</b>, lanjut ke <b>Bermain</b>, lalu uji dirimu di <b>Berlatih</b>.</p>
+      </div>
+      <div class="menu-cards">
+        <button class="menu-card mc-belajar" data-sfx onclick="startBelajar()">
+          <img src="./asset/img/menu_belajar.png" class="img-ikon" alt="Belajar" style="border-radius:50%; background:#fff; padding:10px;" onerror="imgErr(this)">
+          <div class="mc-judul">Belajar</div>
+          <div class="mc-sub">Materi Pembelajaran</div>
+        </button>
+        <button class="menu-card mc-bermain" data-sfx onclick="startBermain()">
+          <img src="./asset/img/menu_bermain.png" class="img-ikon" alt="Bermain" style="border-radius:50%; background:#fff; padding:10px;" onerror="imgErr(this)">
+          <div class="mc-judul">Bermain</div>
+          <div class="mc-sub">10 Permainan Interaktif</div>
+        </button>
+        <button class="menu-card mc-berlatih" data-sfx onclick="startBerlatih()">
+          <img src="./asset/img/menu_berlatih.png" class="img-ikon" alt="Berlatih" style="border-radius:50%; background:#fff; padding:10px;" onerror="imgErr(this)">
+          <div class="mc-judul">Berlatih</div>
+          <div class="mc-sub">10 Soal Evaluasi</div>
+        </button>
+      </div>
+    </section>
+    <section id="scr-belajar" class="screen">
+      <div class="bg"></div>
+      <div class="topbar">
+        <div class="judul-bar">Belajar<small id="belajar-sub">Materi</small></div>
+        <div class="spacer"></div>
+        <div class="progress-wrap"><span class="progress-label" id="belajar-plabel">1/4</span><div class="progress-track"><div class="progress-fill" id="belajar-pfill"></div></div></div>
+        <button class="icon-btn" data-sfx onclick="goMenu()" title="Menu">☰</button>
+      </div>
+      <div class="content" id="belajar-content"></div>
+      <div class="navbar">
+        <button class="nav-btn nav-back" id="belajar-prev" data-sfx onclick="belajarPrev()">◀ Sebelumnya</button>
+        <button class="nav-btn nav-next" id="belajar-next" data-sfx onclick="belajarNext()">Selanjutnya ▶</button>
+      </div>
+    </section>
+    <section id="scr-bermain" class="screen">
+      <div class="bg"></div>
+      <div class="topbar">
+        <div class="judul-bar">Bermain<small id="bermain-sub">Aktivitas Interaktif</small></div>
+        <div class="spacer"></div>
+        <div class="skor-badge">&#11088 Skor: <span id="skor-bermain-angka">0</span></div>
+        <div class="progress-wrap" style="margin-left:10px"><span class="progress-label" id="bermain-plabel">1/10</span><div class="progress-track" style="width:120px"><div class="progress-fill" id="bermain-pfill"></div></div></div>
+        <button class="icon-btn" data-sfx onclick="goMenu()" title="Menu">☰</button>
+      </div>
+      <div class="content" id="bermain-content"></div>
+      <div class="navbar">
+        <button class="nav-btn nav-back" data-sfx onclick="bermainPrev()">◀ Sebelumnya</button>
+        <button class="nav-btn nav-next" id="bermain-next" data-sfx onclick="bermainNext()" disabled>Selanjutnya ▶</button>
+      </div>
+    </section>
+    <section id="scr-berlatih" class="screen">
+      <div class="bg"></div>
+      <div class="topbar">
+        <div class="judul-bar">Berlatih<small id="berlatih-sub">Uji Pemahaman</small></div>
+        <div class="spacer"></div>
+        <div class="progress-wrap"><span class="progress-label" id="berlatih-plabel">1/10</span><div class="progress-track" style="width:160px"><div class="progress-fill" id="berlatih-pfill"></div></div></div>
+        <button class="icon-btn" data-sfx onclick="goMenu()" title="Menu">☰</button>
+      </div>
+      <div class="content" id="berlatih-content"></div>
+      <div class="navbar">
+        <button class="nav-btn nav-back" data-sfx onclick="berlatihPrev()">◀ Sebelumnya</button>
+        <button class="nav-btn nav-next" id="berlatih-next" data-sfx onclick="berlatihNext()" disabled>Selanjutnya ▶</button>
+      </div>
+    </section>
+    <div class="modal-bg" id="modal-login">
+      <div class="modal" style="width: 550px; text-align: center; padding: 50px;">
+        <button class="tutup" data-sfx onclick="closeModal('modal-login')">✕</button>
+        <h3>Selamat Datang!</h3>
+        <p style="margin-bottom:24px;">Silakan isi identitasmu sebelum mulai belajar.</p>
+        <input type="text" id="in-nama" class="input-form" placeholder="Nama Lengkap" required>
+        <input type="text" id="in-sekolah" class="input-form" placeholder="Asal Sekolah">
+        <div id="login-pesan" style="color:var(--salah); font-weight:bold; margin-bottom:16px; display:none;">⚠️ Nama belum diisi!</div>
+        <button class="btn btn-kuning" style="width:100%; height:64px; font-size:24px; margin-top:10px;" data-sfx onclick="simpanIdentitas()">Mulai Belajar</button>
+      </div>
+    </div>
+    <div class="modal-bg" id="modal-info">
+      <div class="modal">
+        <button class="tutup" data-sfx onclick="closeModal('modal-info')">✕</button>
+        <h3>Informasi Materi</h3>
+        <table class="info-tabel">
+          <tr><td>Fase / Kelas</td><td id="cfg-fase">Fase ... • Kelas ...</td></tr>
+          <tr><td>Mata Pelajaran</td><td id="cfg-mapel">Mata Pelajaran</td></tr>
+          <tr><td>Unit</td><td id="cfg-unit">Unit</td></tr>
+          <tr><td>Sub Unit</td><td id="cfg-subunit">Sub Unit</td></tr>
+          <tr><td>Tujuan Pembelajaran</td><td id="cfg-tp">Tujuan Pembelajaran (TP)</td></tr>
+       
+      <tr>
+        <td>Referensi</td>
+        <td>
+          <div style="font-weight: bold; margin-bottom: 4px;">Rujukan Materi Pembelajaran:</div>
+          <ol style="margin: 0 0 10px 15px; padding: 0;">
+              <li>Kosasih, Engkos.2019. Cerdas Berbahasa dan Bersastra Indonesia Jilid 3 untuk SMA/MA Kelas XII. Jakarta:Erlangga</li>
+            <li>Mafrukhi, dkk. 2007. <i>Kompeten Berbahasa Indonesia Jilid 3 untuk SMA Kelas XII</i>. Jakarta: Erlangga.</li>
+            <li>Trimansyah, Bambang. 2022. <i>Cerdas Cergap Berbahasa Indonesia Buku Siswa untuk SMA/SMK/MA Kelas XII</i>. Jakarta: Pusat Perbukuan Kemdikbudristek.</li>
+            <li>Tim Mas Media Buana Pustaka. 2013. <i>Bahasa Indonesia untuk SMA/MA Kelas XI</i>. Sidoarjo: Masmedia.</li>
+            <li>Tukan, Paulus. 2006. <i>Mahir Berbahasa Indonesia SMA Kelas XI Program IPA dan IPS</i>. Jakarta: Yudistira.</li>
+            <li>Detik Edu. "Memahami Arti Resensi, Tujuan, Unsur Kebahasaan, dan Contohnya". <a href="https://www.detik.com/edu/detikpedia/d-5807488/memahami-arti-resensi-tujuan-unsur-kebahasaan-dan-contohnya" target="_blank" style="color: var(--primary); text-decoration: underline;">detik.com</a></li>
+          </ol>
+          
+          <div style="font-weight: bold; margin-bottom: 4px;">Aset & Teknologi:</div>
+          <ul style="margin: 0 0 0 15px; padding: 0;">
+            <li>Struktur teks, materi interaktif, dan pengembangan aset gambar ilustrasi dikembangkan dengan bantuan <b>Gemini AI</b>.</li>
+            <li>Efek suara (sound effect) bersumber resmi dari platform <b><a href="https://www.myinstants.com/en/index/id/" target="_blank" style="color: var(--primary); text-decoration: underline;">Myinstants</a></b>.</li>
+            <li>Musik latar belakang bersumber resmi dibuat dari platform <b><a href="https://suno.com/s/4O3JDyKlQytfjaxX" target="_blank" style="color: var(--primary); text-decoration: underline;">Suno AI</a></b>.</li>
+          </ul>
+        </td>
+      </tr>
+        </table>
+      </div>
+    </div>
+    
+    <div class="modal-bg" id="modal-dev">
+      <div class="modal" style="width: 750px; padding: 40px;">
+        <button class="tutup" data-sfx onclick="closeModal('modal-dev')">✕</button>
+        <h3 style="text-align: center; margin-bottom: 24px;">Profil Pengembang</h3>
+        <div style="display: flex; gap: 30px; align-items: center; background: #F8FAFC; padding: 30px; border-radius: 32px; box-shadow: inset 0 2px 10px rgba(0,0,0,0.02); border: 2px solid var(--garis);">
+          <div style="flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 14px;">
+            <div style="position: relative;">
+              <img id="cfg-foto" src="./asset/img/profil.png" alt="Foto Pengembang" style="width: 160px; height: 200px; border-radius: 16px; object-fit: cover; box-shadow: var(--bayang); background: var(--primary); border: 4px solid #fff;" onerror="imgErr(this)">
+              <div style="position: absolute; bottom: -8px; right: -8px; background: var(--hijau-tua); color: white; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; border: 3px solid #fff; box-shadow: var(--bayang-kecil);" title="Terverifikasi">✓</div>
+            </div>
+            <div id="cfg-nama2" style="background: var(--accent); color: #fff; font-weight: 900; padding: 6px 18px; border-radius: 99px; font-size: 15px; box-shadow: var(--bayang-kecil);">Nama Pengembang</div>
+          </div>
+          <div style="flex: 1;">
+            <table class="info-tabel" style="margin-top: 0; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.03);">
+              <tr><td style="width: 35%;">Nama</td><td id="cfg-nama" style="font-weight: 800; color: var(--primary-tua); font-size: 22px;">Nama Pengembang</td></tr>
+              <tr><td>Instansi</td><td id="cfg-instansi">Nama Instansi / Sekolah</td></tr>
+              <tr><td>Jenis</td><td id="cfg-jenis">Media Pembelajaran Interaktif (MPI)</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="audio-widget">
+      <button class="icon-btn-small" id="sound-toggle" data-sfx="no" onclick="toggleSound()" title="Suara">🔊</button>
+      <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="1" oninput="changeVolume(this.value)">
+    </div>
+  </div>
+</div>
+<script>
+/* ##############################################################
+   #  BAGIAN A — KONFIGURASI (EDIT DI SINI SAJA)               #
+   ############################################################## */
+/* --- 1) IDENTITAS MATERI & PROFIL --- */
+const CONFIG = {
+  judul: "Menulis Resensi",
+  subJudul: "Menyajikan Gagasan, Pandangan, dan Evaluasi Kritis secara Logis, Kreatif, dan Sistematis",
+  fase: "Fase F • Kelas XII",
+  mapel: "Bahasa Indonesia",
+  unit: "Resensi",
+  subUnit: "Menulis Resensi",
+  tp: "Peserta didik mampu menulis resensi dari karya sastra atau non-sastra dengan menyajikan gagasan, pandangan, dan evaluasi kritis secara logis, kreatif, dan sistematis.",
+  logo: "./asset/img/logo_1.png",
+  bgJudul: "./asset/img/bg_judul.jpg",
+  profil: {
+    nama: "Kadek Permahedi Yasa, S.Pd.",
+    instansi: "SMA Negeri 1 Busungbiu",
+    jenis: "Media Pembelajaran Interaktif (MPI)",
+    foto: "./asset/img/profil.png"
+  }
+};
+
+/* --- 2) BELAJAR — gambar kiri, penjelasan kanan (1 frame) --- */
+const MATERI = [
+  {
+    judul: "Pengertian dan Tujuan Resensi",
+    img: "./asset/img/materi1.png",
+    intro: "Resensi adalah teks evaluasi yang memberikan penilaian kritis terhadap sebuah karya baik sastra maupun non-sastra.",
+    isi: "Kata resensi berasal dari bahasa Latin <i>recensere</i> yang berarti melihat kembali, menimbang, atau menilai. Teks ini memberikan gambaran komprehensif mengenai kelebihan dan kekurangan suatu karya.<br><br><b>Tujuan Utama Resensi:</b><ul><li>Membantu pembaca memikirkan, menimbang, dan mendiskusikan fenomena atau masalah dalam karya.</li><li>Memberikan informasi atau pemahaman yang mendalam tentang apa yang tampak dan tersurat dalam sebuah buku.</li><li>Mengajak pembaca untuk memikirkan merenungkan apakah karya tersebut layak dinikmati atau dimiliki.</li><li>Memberikan masukan kritis, saran, dan umpan balik yang konstruktif bagi pembuat karya agar dapat berkarya lebih baik lagi di masa mendatang.</li></ul>",
+    kuis: {
+      tanya: "Apakah tujuan resensi hanya untuk menjatuhkan atau mencari-cari kesalahan pembuat karya?",
+      o: ["Ya, benar sekali", "Tidak, melainkan menilai objektif"],
+      j: 1
+    }
+  },
+  {
+    judul: "Unsur-Unsur Resensi",
+    img: "./asset/img/materi2.png",
+    intro: "Sebuah resensi yang utuh wajib memuat informasi mendasar atau unsur-unsur penting penyusun karya tersebut.",
+    isi: "Ketika menulis resensi, pastikan aspek-aspek berikut tertuang secara jelas di dalam tulisan:<br><br><ul><li><b>Judul Resensi:</b> Harus dibuat menarik dan selaras dengan isi resensi yang ditulis, tidak harus sama dengan judul buku asli.</li><li><b>Data/Identitas Karya:</b> Meliputi judul buku, penulis/pengarang, penerbit, tahun terbit beserta cetakannya, dimensi ketebalan halaman, hingga harga buku.</li><li><b>Sinopsis Karya:</b> Ulasan ringkas atau ringkasan cerita/isi buku secara padat, kronologis, dan menarik rasa penasaran tanpa membeberkan seluruh plot (terutama akhir cerita).</li><li><b>Kelebihan & Kekurangan Karya:</b> Penilaian objektif dari segi isi, bahasa, tata letak, cetakan, hingga nilai moral yang ditawarkan kepada pembaca.</li><li><b>Penutup/Rekomendasi:</b> Berisi simpulan dan sasaran pembaca yang cocok untuk karya tersebut beserta alasan rasionalnya.</li></ul>",
+    kuis: {
+      tanya: "Apakah judul resensi wajib persis sama dengan judul buku yang diresensi?",
+      o: ["Wajib sama persis", "Tidak, boleh dibuat kreatif"],
+      j: 1
+    }
+  },
+  {
+    judul: "Struktur Resensi",
+    img: "./asset/img/materi3.png",
+    intro: "Secara tekstual, resensi disusun secara sistematis mengikuti konvensi struktur penulisan ilmiah-populer.",
+    isi: "Struktur teks resensi terdiri atas urutan logis sebagai berikut:<br><br><ol><li><b>Identitas Karya:</b> Bagian awal yang menyajikan informasi fisik buku/karya sebagai orientasi bagi pembaca.</li><li><b>Orientasi:</b> Berisi pengenalan pengarang, penghargaan yang pernah diraih buku tersebut, atau posisinya dibandingkan karya sejenis.</li><li><b>Sinopsis:</b> Paparan berupa deskripsi ringkas tentang garis besar isi buku atau alur cerita novel/drama.</li><li><b>Analisis:</b> Penjelasan mengenai aspek-aspek intrinsik karya, seperti penokohan dan tema pada sastra, atau validitas bab pada non-sastra.</li><li><b>Evaluasi:</b> Bagian krusial yang menguraikan kelebihan dan kekurangan karya secara kritis dan objektif.</li><li><b>Rekomendasi/Simpulan:</b> Pernyataan akhir berupa ajakan atau saran kelayakan karya bagi kelompok pembaca tertentu.</li></ol>",
+    kuis: {
+      tanya: "Di manakah letak pembahasan kelebihan dan kekurangan karya dalam struktur resensi?",
+      o: ["Bagian Evaluasi", "Bagian Orientasi"],
+      j: 0
+    }
+  },
+  {
+    judul: "Kebahasaan Resensi",
+    img: "./asset/img/materi5.png",
+    intro: "Teks resensi memiliki karakteristik kebahasaan yang khas untuk mendukung fungsi analisis dan evaluasi kritis secara objektif.",
+    isi: "Saat menulis resensi, terdapat beberapa unsur kebahasaan utama yang perlu Anda terapkan agar ulasan Anda logis dan sistematis:<br><br><ul><li><b>Konjungsi Penerang:</b> Menggunakan kata hubung penjelas seperti <i>bahwa</i>, <i>yakni</i>, dan <i>yaitu</i> untuk menjabarkan rincian atau pernyataan tertentu mengenai karya.</li><li><b>Konjungsi Temporal:</b> Kata hubung penanda urutan waktu seperti <i>sejak</i>, <i>kemudian</i>, <i>akhirnya</i>, atau <i>sebelumnya</i> untuk merangkai kronologi peristiwa dalam sinopsis secara runtut.</li><li><b>Pernyataan Rekomendasi/Saran:</b> Ditandai dengan kata persuasif atau saran di bagian akhir teks, seperti <i>sebaiknya</i>, <i>hendaknya</i>, <i>harus</i>, atau <i>sangat disarankan</i>.</li><li><b>Kata Serapan & Istilah Teknis:</b> Penggunaan istilah ilmiah atau istilah populer khusus yang sesuai dengan genre karya yang sedang diulas (misalnya: <i>plot</i>, <i>antagonis</i>, <i>sains</i>, atau <i>empiris</i>).</li></ul>",
+    kuis: {
+      tanya: "Manakah kata di bawah ini yang merupakan contoh konjungsi penerang dalam kalimat resensi?",
+      o: ["Bahwa", "Kemudian"],
+      j: 0
+    }
+  },
+  {
+    judul: "Langkah-Langkah Menulis Resensi",
+    img: "./asset/img/materi4.png",
+    intro: "Menulis resensi memerlukan proses yang runtut, kritis, dan kreatif dari awal hingga tahap penyuntingan.",
+    isi: "Ikuti langkah-langkah rinci berikut untuk menghasilkan resensi yang berkualitas:<br><br><ol><li><b>Memilih Karya:</b> Tentukan buku sastra (novel, kumpulan cerpen) atau non-sastra (buku motivasi, sains populer) yang menarik perhatian Anda.</li><li><b>Membaca dan Mencatat:</b> Baca karya tersebut secara menyeluruh, beri catatan kaki atau coretan kecil pada bagian-bagian penting, kutipan menarik, serta poin kelemahan-kelebihan.</li><li><b>Menyusun Identitas Buku:</b> Tuliskan data fisik buku secara lengkap dan akurat di bagian teratas draf.</li><li><b>Menentukan judul resensi:</b> Judul resensi berbeda dengan judul buku yang diresensi. Judul resensi tetap dalam konteks buku yang diresensi.</li><li><b>Membuat Kerangka Resensi:</b> Susun poin-poin gagasan utama berdasarkan struktur teks resensi (identitas karya, orientasi, sinopsis, analisis, evaluasi, dan rekomendasi).</li><li><b>Mengembangkan Draf:</b> Tulis resensi dengan bahasa yang logis, objektif, mengalir, dan tidak emosional. Sajikan evaluasi kritis secara kreatif.</li><li><b>Menyunting/Editing:</b> Baca ulang untuk memeriksa kesalahan ejaan, tanda baca, pilihan kata (diksi), serta keterbacaan antarkalimat.</li></ol>",
+    kuis: {
+      tanya: "Apa yang harus dilakukan terlebih dahulu sebelum mengembangkan draf teks resensi?",
+      o: ["Membuat kerangka resensi", "Mencetak draf tulisan"],
+      j: 0
+    }
+  },
+  {
+  judul: "Contoh Resensi",
+    img: "./asset/img/materi6.png",
+    intro: "Model Teks Ulasan Novel Sastra Terstruktur",
+    isi: "Berikut merupakan contoh resensi sastra (novel):<br><br>" +
+         "<b>Judul resensi</b><br>" +
+         "<span style='color: #a855f7; font-size: 1.1em; font-weight: bold;'>Persahabatan, Nasionalisme, dan Impian di Puncak Semeru</span><br><br><br>" +
+         
+         // 1. IDENTITAS KARYA (Warna Ungu Pastel)
+         "<div style='background-color: #f3e5f5; border-left: 5px solid #9c27b0; padding: 15px; margin-bottom: 20px; border-radius: 6px; color: #2f3640;'>" +
+         "<b>[ 1. IDENTITAS NOVEL ]</b><br>" +
+         "• Judul novel : 5 Cm<br>" +
+         "• Penulis : Dhonny Dirghantoro<br>" +
+         "• Penerbit : PT Grasindo<br>" +
+         "• Jumlah Halaman : 381<br>" +
+         "• Tahun terbit : 2005 (edisi pertama)<br><br>" +
+         
+         "<details style='background-color: rgba(255,255,255,0.7); padding: 10px; border-radius: 6px; cursor: pointer; margin-top: 5px; font-size: 0.9em; border: 1px dashed #9c27b0;'>" +
+           "<summary style='font-weight: bold; color: #7b1fa2; list-style: none;'>💡 Langkah Menulis Identitas (Klik untuk melihat)</summary>" +
+           "<div style='margin-top: 8px; color: #2f3640; line-height: 1.6; padding-left: 5px;'>" +
+             "1. Tuliskan data fisik buku secara lengkap (Judul, Penulis, Penerbit, Tebal Halaman, Tahun Terbit).<br>" +
+             "2. Gunakan format daftar titik (bullet points) agar informasi langsung terbaca jelas." +
+           "</div>" +
+         "</details>" +
+         "</div>" +
+         
+         // 2. ORIENTASI (Warna Biru Pastel)
+         "<div style='background-color: #e3f2fd; border-left: 5px solid #2196f3; padding: 15px; margin-bottom: 20px; border-radius: 6px; color: #2f3640;'>" +
+         "<b>[ 2. ORIENTASI ]</b><br>" +
+         "Secara garis besar, novel 5 Cm bercerita tentang persahabatan dan nasionalisme. Sebagian dari kita memiliki anggapan bahwa nasionalisme adalah persoalan yang rumit, apalagi dalam suatu bangsa yang saat ini sudah pudar rasa kebangsaannya. Melalui novel 5 Cm, penulis seolah-olah mengajak pembaca untuk \"bermain-main\" dengan rasa cinta pada Tanah Air dengan sederhana melalui kelima tokoh yang bersahabat. Pengarang novel ini adalah Donny Dirghantoro.<br><br>" +
+         
+         "<details style='background-color: rgba(255,255,255,0.7); padding: 10px; border-radius: 6px; cursor: pointer; margin-top: 5px; font-size: 0.9em; border: 1px dashed #2196f3;'>" +
+           "<summary style='font-weight: bold; color: #1565c0; list-style: none;'>💡 Langkah Menulis Orientasi (Klik untuk melihat)</summary>" +
+           "<div style='margin-top: 8px; color: #2f3640; line-height: 1.6; padding-left: 5px;'>" +
+             "1. Perkenalkan buku kepada pembaca (seperti kesuksesan buku, penghargaan, atau keunikan penulisnya).<br>" +
+             "2. Jelaskan daya tarik awal mengapa buku ini menarik dan penting untuk diulas." +
+           "</div>" +
+         "</details>" +
+         "</div>" +
+         
+         // 3. SINOPSIS (Warna Kuning/Emas Pastel)
+         "<div style='background-color: #fff8e1; border-left: 5px solid #ffb300; padding: 15px; margin-bottom: 20px; border-radius: 6px; color: #2f3640;'>" +
+         "<b>[ 3. SINOPSIS ]</b><br>" +
+         "Novel ini diawali dengan perkenalan tokoh-tokoh, yaitu Arial, Zafran, Genta, Riani, dan Ian yang masing-masing memiliki karakter yang berbeda-beda. Penggambaran tokoh yang memiliki karakter yang kuat tersebut merupakan salah satu keunggulan yang dimiliki novel 5 Cm jika dibandingkan dengan novel lain. Pada bagian awal ini, pembaca tidak lagi menebak-nebak karakter tokoh karena setiap tokoh pada novel tersebut sudah digambarkan secara jelas.<br><br>" +
+         "Pada novel 5 Cm menceritakan bahwa kelima tokoh utama dalam novel sudah menjalin persahabatan selama kurang lebih tujuh tahun. Kemudian, pada suatu saat, kelima tokoh tersebut merasakan kebosanan. Kehidupan yang monoton membuat kelima tokoh tersebut berpikir untuk berpisah selama tiga bulan. Mereka sepakat bahwa selama tiga bulan tersebut, mereka tidak diizinkan untuk melakukan komunikasi dalam bentuk apa pun. Selama masa perpisahan tersebut, mereka menghadapi hal-hal baru, seperti rasa saling rindu, tokoh Riani yang mencintai salah satu sahabatnya, Zafran yang rindu dengan adik Arial, Genta yang diam-diam mengagumi Riani, dan lain-lain.<br><br>" +
+         
+         "<details style='background-color: rgba(255,255,255,0.7); padding: 10px; border-radius: 6px; cursor: pointer; margin-top: 5px; font-size: 0.9em; border: 1px dashed #ffb300;'>" +
+           "<summary style='font-weight: bold; color: #b77900; list-style: none;'>💡 Langkah Menulis Sinopsis (Klik untuk melihat)</summary>" +
+           "<div style='margin-top: 8px; color: #2f3640; line-height: 1.6; padding-left: 5px;'>" +
+             "1. Ringkas jalinan cerita atau inti isi buku secara runtut.<br>" +
+             "2. Fokus pada konflik atau bagian paling menarik, tetapi **jangan bocorkan akhir cerita (no spoiler)** agar pembaca tetap penasaran." +
+           "</div>" +
+         "</details>" +
+         "</div>" +
+         
+         // 4. EVALUASI (Warna Merah/Pink Pastel)
+         "<div style='background-color: #ffebee; border-left: 5px solid #f44336; padding: 15px; margin-bottom: 20px; border-radius: 6px; color: #2f3640;'>" +
+         "<b>[ 4. EVALUASI (KELEBIHAN & KEKURANGAN) ]</b><br>" +
+         "Ide mengenai nasionalisme disisipkan penulis pada saat kelima tokoh bertemu kembali setelah berpisah selama tiga bulan. Setelah bertemu, mereka memutuskan menghabiskan waktu untuk mendaki puncak gunung tertinggi di Pulau Jawa, yaitu Gunung Semeru. Pada bagian ini pula, penulis mengubah kisah yang awalnya tentang persahabatan menjadi kisah petualangan yang diwarnai dengan kisah cinta yang manis.<br><br>" +
+         "Hal lain yang juga membuat novel 5 Cm ini menarik adalah penggambaran cinta segitiga yang dikemas dengan tawa, bukan tangisan. Semangat nasionalisme dalam novel ini juga dipertegas melalui petikan-petikan dari tokoh besar seperti Henry Dunant yang berkata, \"Sebuah negara tidak akan pernah kekurangan seorang pemimpin apabila anak mudanya sering berpetualang di hutan, gunung, dan lautan.\" Di dalam penulisan novel, penulis menggunakan bahasa sehari-hari yang khas dengan anak muda Jakarta sehingga bahasanya pun ringan dan mudah dipahami tetapi tetap sarat makna. Penulis juga banyak menyelipkan kata-kata asing karena banyak kutipan lirik lagu yang dimasukkan dalam novel. Bagi sebagian orang, kata-kata asing yang dimasukkan dalam novel dapat mencederai rasa nasionalisme yang dibangun dalam novel. Akan tetapi, jika dilihat lebih dalam, nasionalisme tidak memiliki kaitan dengan selera bermusik.<br><br>" +
+         "Pada bagian awal sudah dijelaskan bahwa keunggulan yang terdapat dalam novel 5 Cm ini salah satunya adalah nasionalisme yang terkandung dalam cerita dapat dicerna dengan mudah. Keunggulan lainnya terletak pada kisah percintaan dan persahabatan yang disajikan dengan ringan. Berkaitan dengan kekurangan novel, novel ini banyak memasukkan lirik lagu untuk menggambarkan berbagai keadaan. Banyaknya lirik lagu yang dimasukkan dalam novel ini dapat membuat pembaca yang tidak paham dengan musik luar akan merasa terusik dan kesulitan untuk memahaminya.<br><br>" +
+         
+         "<details style='background-color: rgba(255,255,255,0.7); padding: 10px; border-radius: 6px; cursor: pointer; margin-top: 5px; font-size: 0.9em; border: 1px dashed #f44336;'>" +
+           "<summary style='font-weight: bold; color: #c62828; list-style: none;'>💡 Langkah Menulis Evaluasi (Klik untuk melihat)</summary>" +
+           "<div style='margin-top: 8px; color: #2f3640; line-height: 1.6; padding-left: 5px;'>" +
+             "1. Ulas kelebihan buku dari segi alur, karakter, pilihan kata, atau bahkan desain covernya.<br>" +
+             "2. Sampaikan juga kekurangan buku secara objektif. Ingat, kritik harus disertai alasan masuk akal dan bukti nyata di dalam teks." +
+           "</div>" +
+         "</details>" +
+         "</div>" +
+         
+         // 5. REKOMENDASI (Warna Hijau Pastel)
+         "<div style='background-color: #e8f5e9; border-left: 5px solid #4caf50; padding: 15px; margin-bottom: 20px; border-radius: 6px; color: #2f3640;'>" +
+         "<b>[ 5. REKOMENDASI ]</b><br>" +
+         "Jika berbicara soal pesan moral, poin ini sudah disisipkan penulis secara cerdas melalui pemilihan judul yang digunakan, yaitu pada nama 5 Cm. Judul pada novel tersebut memiliki nilai filosofis. Ukuran 5 Cm yang digunakan pada judul bermakna bahwa sebaiknya kita menaruh mimpi and cita-cita kita pada jarak 5 cm di depan kening sehingga mimpi and cita-cita itu tidak akan lepas dari pandangan mata. Mimpi and cita-cita itu sangat dekat dengan kita and kita hanya perlu berusaha untuk meraihnya. Oleh karena itu, novel ini sangat layak direkomendasikan kepada berbagai kalangan, khususnya remaja, karena selain menghadirkan alur cerita yang menarik, novel ini juga sarat akan pesan moral yang mampu memotivasi pembaca untuk terus mengejar impian, menghargai arti persahabatan, serta tidak mudah menyerah dalam menghadapi berbagai tantangan kehidupan.<br><br>" +
+         
+         "<details style='background-color: rgba(255,255,255,0.7); padding: 10px; border-radius: 6px; cursor: pointer; margin-top: 5px; font-size: 0.9em; border: 1px dashed #4caf50;'>" +
+           "<summary style='font-weight: bold; color: #2e7d32; list-style: none;'>💡 Langkah Menulis Rekomendasi (Klik untuk melihat)</summary>" +
+           "<div style='margin-top: 8px; color: #2f3640; line-height: 1.6; padding-left: 5px;'>" +
+             "1. Tentukan target pembaca yang paling cocok (misal: remaja, mahasiswa, atau guru).<br>" +
+             "2. Berikan simpulan akhir berupa ajakan atau saran mengapa mereka wajib membaca buku ini." +
+           "</div>" +
+         "</details>" +
+         "</div>" +
+         
+         "<b>📚 Sumber Rujukan:</b><br>" +
+         "Engkos Kosasih, <i>\"Cerdas Berbahasa dan Bersastra Indonesia untuk SMA/MA Kelas XII\"</i>, dengan penambahan judul resensi dan kalimat rekomendasi.<br><br>" +
+         "<hr style='border-color: #4b5563;'><br>" +
+         "<b>Catatan:</b><br>" +
+         "Resensi tersebut memenuhi ketiga aspek yang menjadi tujuan pembelajaran, yaitu:<br>" +
+         "• <b>Logis :</b> Argumen yang disampaikan dalam evaluasi kelebihan dan kekurangan buku disertai dengan alasan yang masuk akal, objektif, serta didukung oleh bukti/fakta yang ada di dalam isi cerita novel.<br>" +
+         "• <b>Kreatif :</b> Menggunakan bahasa yang komunikatif, variatif, dan memikat pembaca. <br>" +
+         "• <b>Sistematis :</b> Mengikuti struktur resensi secara lengkap dan runtut.",
+  kuis: {
+      tanya: "🎯 UJI BERSAMA! Bagian yang mengulas kelebihan dan kekurangan novel '5 Cm' pada kotak warna di atas disebut...",
+      o: ["Evaluasi (Kotak Merah)", "Sinopsis (Kotak Kuning)"],
+      j: 0 // Angka 0 berarti pilihan ke-1 (Evaluasi) adalah jawaban yang BENAR.
+    }
+  },
+  ];
+
+/* --- 3) BERMAIN — 10 Aktivitas/Game Mini Interaktif --- */
+const dataBermain = [
+  // 1. PENGERTIAN RESENSI (Mekanik: klik)
+  {
+    t: "klik",
+    sub: "Pengertian Resensi",
+    ins: "Ketuk pada gambar atau pernyataan yang mendefinisikan esensi utama dari teks RESENSI!",
+    opsi: [
+      { imgPath: "./asset/img/buku_sains.png", t: "Teks yang mengulas, menilai, dan mengapresiasi kualitas sebuah karya.", b: true, msg: "Benar! Resensi adalah ulasan kritis mengenai kualitas suatu karya." },
+      { imgPath: "./asset/img/buku_novel.png", t: "Teks cerita rekaan yang murni bersumber dari imajinasi penulis.", b: false, msg: "Salah, itu adalah pengertian dari karya fiksi/novel." },
+      { imgPath: "./asset/img/buku_puisi.png", t: "Kumpulan bait-bait indah yang terikat oleh rima dan matra.", b: false, msg: "Salah, itu adalah karakteristik dari karya puisi." },
+      { imgPath: "./asset/img/buku_cerpen.png", t: "Berita aktual mengenai peristiwa hangat yang terjadi di masyarakat.", b: false, msg: "Salah, itu adalah pengertian dari teks berita." }
+    ]
+  },
+
+  // 2. TUJUAN RESENSI (Mekanik: klik)
+  {
+    t: "klik",
+    sub: "Tujuan Resensi",
+    ins: "Ketuk gambar pernyataan yang menunjukkan TUJUAN UTAMA seseorang menulis resensi buku!",
+    opsi: [
+      { imgPath: "./asset/img/kelayakan.png", t: "Membantu pembaca mengetahui kelayakan, kelebihan, dan kekurangan buku.", b: true, msg: "Tepat sekali! Resensi bertujuan memberi gambaran kelayakan suatu karya." },
+      { imgPath: "./asset/img/hak_cipta.png", t: "Mengambil alih hak cipta karya agar bisa dicetak ulang secara gratis.", b: false, msg: "Salah besar, tindakan tersebut melanggar hukum hak cipta." },
+      { imgPath: "./asset/img/akhir_cerita.png", t: "Membongkar seluruh akhir cerita (spoiler) agar orang tidak perlu membelinya.", b: false, msg: "Salah, resensi tidak boleh merusak rasa penasaran calon pembaca." },
+      { imgPath: "./asset/img/ubah_total.png", t: "Memaksa penulis buku untuk mengubah total jalan cerita yang sudah terbit.", b: false, msg: "Salah, resensi memberikan evaluasi kritis, bukan memaksa mengubah karya fisik." }
+    ]
+  },
+
+  // 3. UNSUR-UNSUR RESENSI (Mekanik: kumpul)
+  {
+    t: "kumpul",
+    sub: "Unsur-Unsur Resensi",
+    ins: "Kumpulkan objek yang merupakan UNSUR/DATA IDENTITAS FISIK buku yang wajib dicantumkan dalam resensi!",
+    benar: "./asset/img/penerbit.png",
+    salah: ["./asset/img/amanat1.png", "./asset/img/tema.png"]
+  },
+
+  // 4. STRUKTUR RESENSI (Mekanik: urut)
+  {
+    t: "urut",
+    sub: "Struktur Teks Resensi",
+    ins: "Urutkan susunan struktur teks resensi yang sistematis dari bagian awal hingga akhir!",
+    urut: [
+      "Identitas Karya (Judul, Penerbit, Tebal)",
+      "Orientasi (Pengenalan buku & penghargaan)",
+      "Sinopsis (Ringkasan alur/isi buku)",
+      "Evaluasi (Kelebihan & Kekurangan)",
+      "Rekomendasi (Saran target pembaca)"
+    ]
+  },
+
+  // 5. KEBAHASAAN RESENSI 1 (Mekanik: klik)
+  {
+    t: "klik",
+    sub: "Kebahasaan Resensi: Konjungsi Penerang",
+    ins: "Manakah kalimat resensi di bawah ini yang menggunakan konjungsi penerang?",
+    opsi: [
+      { imgPath: "./asset/img/a_kisah_nyata.png", t: "Penulis menyatakan bahwa novel ini diangkat dari kisah nyata.", b: true, msg: "Benar! Kata 'bahwa' merupakan konjungsi penerang." },
+      { imgPath: "./asset/img/a_tebal.png", t: "Buku ini sangat tebal, namun tata letak hurufnya sangat rapi.", b: false, msg: "Salah, kata 'namun' adalah konjungsi pertentangan." },
+      { imgPath: "./asset/img/a_wajib_dimiliki.png", t: "Jika Anda menyukai petualangan, buku ini wajib Anda miliki.", b: false, msg: "Salah, kata 'jika' merupakan konjungsi syarat." },
+      { imgPath: "./asset/img/a_koreksi.png", t: "Siswa membaca draf resensi kemudian mengoreksi tanda bacanya.", b: false, msg: "Salah, kata 'kemudian' adalah konjungsi temporal (waktu)." }
+    ]
+  },
+
+  // 6. KEBAHASAAN RESENSI 2 (Mekanik: klik)
+  {
+    t: "klik",
+    sub: "Kebahasaan Resensi: Pernyataan Saran",
+    ins: "Ketuk pernyataan kebahasaan resensi yang mencerminkan rekomendasi atau saran persuasif!",
+    opsi: [
+      { imgPath: "./asset/img/b_sekolah.png", t: "Oleh karena itu, buku ini sangat layak dikoleksi oleh perpustakaan sekolah.", b: true, msg: "Tepat! Kata 'sangat layak dikoleksi' merupakan bentuk rekomendasi/saran." },
+      { imgPath: "./asset/img/b-balai_pustaka.png", t: "Buku ilmiah populer ini diterbitkan oleh Balai Pustaka tahun 2025.", b: false, msg: "Salah, ini adalah kalimat deklaratif/pernyataan fakta identitas." },
+      { imgPath: "./asset/img/b_alur.png", t: "Alur ceritanya melompat-lompat sehingga membingungkan pembaca pemula.", b: false, msg: "Salah, ini termasuk kalimat evaluasi kekurangan, bukan saran." },
+      { imgPath: "./asset/img/b_biologi.png", t: "Diksi yang digunakan penuh dengan istilah biologi tingkat tinggi.", b: false, msg: "Salah, ini adalah analisis karakteristik bahasa isi buku." }
+    ]
+  },
+
+  // 7. LANGKAH MENULIS 1: Persiapan (Mekanik: kumpul)
+  {
+    t: "kumpul",
+    sub: "Langkah Awal Menulis Resensi",
+    ins: "Kumpulkan objek contoh karya sastra yang bisa diresensi!",
+    benar: "./asset/img/c_novel.png",
+    salah: ["./asset/img/c_buku_medis.png", "./asset/img/c_buku_sains.png"]
+  },
+
+  // 8. LANGKAH MENULIS 2: Proses Membaca & Mencatat (Mekanik: sambung)
+  {
+    t: "sambung",
+    sub: "Tahap Pengumpulan Data Buku",
+    ins: "Ayo sambung logika urutan aktivitas setelah Anda selesai memilih buku yang menarik!",
+    hasil: "Pencatatan data fisik buku yang teliti akan mempermudah penyusunan bagian identitas karya tanpa ada kekeliruan.",
+    steps: [
+      {
+        prev: "Setelah buku target sudah berada di tangan, langkah penting berikutnya ialah...",
+        benar: "Membaca secara kritis intensif sambil mencatat identitas fisik buku.",
+        salah: ["Langsung menulis kesimpulan rekomendasi di halaman pertama.", "Mencari draf tulisan orang lain di internet untuk disalin."]
+      },
+      {
+        prev: "Saat membaca teks, hal yang harus kita tandai dan catat di buku catatan adalah...",
+        benar: "Bagian penting, keunikan isi, serta kelebihan dan kekurangan buku.",
+        salah: ["Jumlah kata typo terkecil di setiap halaman tanpa membaca isinya.", "Nama-nama seluruh tokoh figuran yang tidak berpengaruh pada plot."]
+      }
+    ]
+  },
+
+  // 9. LANGKAH MENULIS 3: Pengembangan Kerangka (Mekanik: urut)
+  {
+    t: "urut",
+    sub: "Alur Penyusunan Struktur Tulisan",
+    ins: "Susun urutan kerja pengorbanan draf dari kerangka hingga menjadi teks resensi yang utuh!",
+    urut: [
+      "Mengumpulkan data aspek fisik and isi penting buku",
+      "Membuat matriks poin-poin kelebihan dan kekurangan karya",
+      "Menyusun kerangka tulisan berdasarkan struktur resensi resmi",
+      "Mengembangkan kerangka tulisan menjadi draf resensi utuh yang mengalir",
+      "Memeriksa kembali keselarasan argumen dengan bukti kutipan buku"
+    ]
+  },
+
+  // 10. LANGKAH MENULIS 4: Tahap Akhir / Finishing (Mekanik: sambung)
+  {
+    t: "sambung",
+    sub: "Tahap Penyuntingan (Editing)",
+    ins: "Selesaikan rantai pemikiran langkah final sebelum teks resensi dikirim ke media massa!",
+    hasil: "Proses penyuntingan memastikan resensi terbebas dari kesalahan mekanis bahasa sehingga nyaman dibaca dan tampak profesional.",
+    steps: [
+      {
+        prev: "Setelah seluruh draf tulisan selesai dikembangkan secara utuh, resensator harus...",
+        benar: "Menyunting kembali aspek ejaan, tanda baca, pilihan diksi, dan efektivitas kalimat.",
+        salah: ["Langsung mencetak dan menjilidnya tanpa dibaca ulang.", "Mengubah total judul buku asli secara sepihak agar terkesan keren."]
+      },
+      {
+        prev: "Judul resensi yang kita buat di tahap akhir ini sebaiknya bersifat...",
+        benar: "Provokatif, metaforis, memikat, dan selaras dengan tema ulasan.",
+        salah: ["Sama persis dengan judul asli buku tanpa modifikasi kreatif.", "Menggunakan kosakata gaul yang tidak sopan dan tidak baku."]
+      }
+    ]
+  }
+];
+
+/* --- 4) BERLATIH — 10 Soal Evaluasi Ragam Bentuk (SMA/HOTS) --- */
+const dtLatih = [
+  // SOAL 1: FASE PERSIAPAN - Memilih Buku (Mekanik: pg)
+  {
+    t: "pg",
+    stimulus: "<b>Situasi Pra-Menulis:</b><br>\"Seorang siswa ingin menulis resensi untuk tugas sekolah. Ia mendatangi perpustakaan dan bingung memilih antara buku teks pelajaran matematika, novel sastra populer, atau kamus istilah komputer.\"",
+    soal: "Berdasarkan langkah awal persiapan menulis resensi, pertimbangan utama dalam memilih buku target yang paling tepat bagi pemula adalah...",
+    opsi: [
+      "Memilih buku yang paling tebal agar terlihat sangat pintar",
+      "Memilih karya yang menarik minat, sesuai kompetensi, dan memiliki bobot relevansi untuk diulas",
+      "Memilih kamus karena tidak memiliki alur cerita sehingga mudah diringkas",
+      "Memilih buku yang paling murah harganya tanpa peduli isi di dalamnya",
+      "Memilih buku teks pelajaran karena sudah pasti benar semua faktanya"
+    ],
+    j: 1,
+    msg: "Langkah pertama yang mutlak adalah memilih buku. Buku tersebut haruslah menarik minat resensator, aktual, berbobot, dan berada dalam jangkauan pemahamannya agar ulasan mengalir objektif."
+  },
+
+  // SOAL 2: FASE PERSIAPAN - Mengetahui Latar Belakang (Mekanik: bs)
+  {
+    t: "bs",
+    soal: "Sebelum mulai membaca buku yang akan diresensi, seorang resensator tidak perlu mencari tahu informasi mengenai latar belakang pengarang atau reputasi penerbitnya, karena hal tersebut sama sekali tidak berpengaruh pada proses pengembangan teks ulasan.",
+    j: false,
+    msg: "Pernyataan salah. Mengenal latar belakang pengarang, riwayat kepenulisan, dan kredibilitas penerbit adalah bagian dari langkah persiapan awal untuk membantu kita menyusun bagian struktur 'Orientasi' secara faktual."
+  },
+
+  // SOAL 3: FASE PEMBACAAN KRITIS - Metode Membaca (Mekanik: drag_word)
+  {
+    t: "drag_word",
+    soal: "Dalam fase membaca buku target, resensator harus menerapkan teknik membaca <span class=\"blank-slot\" data-id=\"1\">___</span> untuk memahami esensi isi secara mendalam, sembari melakukan tindakan <span class=\"blank-slot\" data-id=\"2\">___</span> pada lembar catatan mengenai bagian-bagian penting, keunikan, serta kelemahan teks yang ditemukan.",
+    w: ["Kritis dan Komprehensif", "Mencatat dan Menandai", "Cepat dan Melompat"],
+    j: ["Kritis dan Komprehensif", "Mencatat dan Menandai"],
+    msg: "Proses membaca dalam resensi wajib dilakukan secara kritis-komprehensif (menyeluruh), dibersamai dengan pencatatan atau penandaan poin penting sebagai modal draf ulasan."
+  },
+
+  // SOAL 4: FASE PEMBACAAN KRITIS - Mengumpulkan Data Fisik (Mekanik: pg_kompleks)
+  {
+    t: "pg_kompleks",
+    soal: "Saat membaca dan membedah buku pada tahap pengumpulan data, komponen identitas fisik buku apa saja yang wajib dicatat secara akurat untuk kebutuhan penulisan awal resensi? (Pilih semua yang benar)",
+    opsi: [
+      "Judul lengkap buku beserta nama pengarang dan penerbitnya.",
+      "Tahun cetakan buku, nomor edisi, beserta total ketebalan halaman.",
+      "Daftar harga diskon buku di berbagai toko online saat ini.",
+      "Ukuran dimensi fisik buku (panjang x lebar) jika diperlukan.",
+      "Alamat rumah pribadi penulis buku secara detail."
+    ],
+    j: [0, 1, 3],
+    msg: "Data fisik administratif (Identitas Buku) yang sahih dicatat meliputi Judul, Pengarang, Penerbit, Tahun terbit/cetakan, Tebal halaman (0, 1), dan terkadang dimensi ukuran buku (3)."
+  },
+
+  // SOAL 5: FASE PENGEMBANGAN - Membuat Matriks Kelebihan/Kekurangan (Mekanik: pg)
+  {
+    t: "pg",
+    stimulus: "<b>Perhatikan draf catatan acak seorang siswa berikut:</b><br>1) Alur cerita sangat emosional dan menyentuh hati.<br>2) Sayangnya, ukuran font di bab 3 terlalu kecil sehingga melelahkan mata.<br>3) Desain kover sangat modern, tetapi kertasnya mudah robek.",
+    soal: "Dalam alur penulisan resensi, aktivitas pengelompokan catatan acak di atas dilakukan untuk memenuhi tahap...",
+    opsi: [
+      "Penyusunan simpulan rekomendasi pasar",
+      "Pembuatan matriks analisis kelebihan dan kekurangan karya secara objektif",
+      "Penyuntingan kesalahan penulisan huruf kapital",
+      "Publikasi draf ulasan ke media massa",
+      "Penentuan judul resensi yang provokatif-intelek"
+    ],
+    j: 1,
+    msg: "Mendaftar poin-poin keunggulan dan kelemahan berdasarkan bukti tekstual adalah langkah krusial pasca-membaca sebelum dikembangkan menjadi paragraf evaluasi utuh."
+  },
+
+  // SOAL 6: FASE PENGEMBANGAN - Menyusun Kerangka Struktur (Mekanik: pg_kompleks)
+  {
+    t: "pg_kompleks",
+    soal: "Sebelum melangkah to proses menulis draf panjang, resensator disarankan membuat kerangka tulisan. Mengapa pembuatan kerangka tulisan berdasarkan struktur resensi itu sangat penting? (Pilih semua yang benar)",
+    opsi: [
+      "Menjamin tulisan mengalir runtut dan tidak melompat-lompat antar-paragraf.",
+      "Memastikan semua struktur resensi (identitas, sinopsis, evaluasi, rekomendasi) terisi seimbang.",
+      "Membantu penulis agar tidak keluar dari topik pembahasan utama buku.",
+      "Mempercepat proses pencetakan buku oleh penerbit nasional.",
+      "Menghilangkan kewajiban membaca tuntas isi buku bagi resensator."
+    ],
+    j: [0, 1, 2],
+    msg: "Fungsi kerangka tulisan (outline) adalah menjaga keruntutan alur (0), memastikan proporsi struktur berimbang (1), dan menjaga fokus ulasan agar tidak melantur (2)."
+  },
+
+  // SOAL 7: FASE PENGEMBANGAN - Ekspansi Draf Kalimat (Mekanik: jodoh)
+  {
+    t: "jodoh",
+    soal: "Pasangkan kutipan draf aktivitas pengembangan kalimat berikut dengan langkah pengisian struktur yang tepat!",
+    pairs: [
+      { n: 1, t: "\"Buku ini mengisahkan perjuangan Lintang yang harus mengayuh sepeda sejauh 40 km demi bersekolah.\"" },
+      { n: 2, t: "\"Oleh sebab itu, novel ini sangat wajib dibaca oleh para remaja yang mulai kehilangan motivasi belajar.\"" }
+    ],
+    imgs: [
+      { n: 1, i: "./asset/img/d_sinopsis.png", name: "Mengembangkan Ringkasan Isi (Sinopsis)" },
+      { n: 2, i: "./asset/img/d_rekomendasi.png", name: "Menyusun Saran Pemanfaat (Rekomendasi)" }
+    ]
+  },
+
+  // SOAL 8: FASE PENYUNTINGAN - Koreksi Aspek Kebahasaan (Mekanik: pg)
+  {
+    t: "pg",
+    stimulus: "<b>Cermati draf paragraf resensi berikut:</b><br>\"Novel ini sangat seru sekali. tetapi, alurnya yang sangat maju-mundur membuat pembaca pusing? Penulis juga typo di halaman 45.\"",
+    soal: "Ketika melangkah ke tahap penyuntingan (editing), tindakan perbaikan teks kebahasaan yang paling tepat untuk draf di atas adalah...",
+    opsi: [
+      "Mengganti seluruh kata benda menjadi kata kerja tindakan",
+      "Membiarkan tulisan apa adanya agar terlihat alami",
+      "Menghapus pemborosan kata 'sangat seru sekali', mengubah huruf pertama 'tetapi' menjadi kapital, mengganti tanda tanya dengan titik, dan merapikan kritik salah tik",
+      "Mengubah genre tulisan resensi tersebut menjadi teks puisi bebas",
+      "Menghapus nama pengarang asli agar resensinya terlihat netral"
+    ],
+    j: 2,
+    msg: "Tahap penyuntingan bertugas membersihkan draf dari kesalahan mekanis bahasa: menata keefektifan kalimat (pemborosan kata), membenarkan tanda baca, ejaan, serta penggunaan huruf kapital."
+  },
+
+  // SOAL 9: FASE PENYUNTINGAN - Penentuan Judul Kreatif (Mekanik: drag_word)
+  {
+    t: "drag_word",
+    soal: "Langkah akhir dalam penulisan ulasan adalah menentukan judul resensi. Judul resensi yang baik sebaiknya dibuat berbeda dengan <span class=\"blank-slot\" data-id=\"1\">___</span>, serta dikemas secara kreatif, menarik, dan <span class=\"blank-slot\" data-id=\"2\">___</span> agar memikat rasa penasaran calon pembaca.",
+    w: ["Judul Asli Buku", "Provokatif-Intelek", "Daftar Isi Buku"],
+    j: ["Judul Asli Buku", "Provokatif-Intelek"],
+    msg: "Judul resensi tidak boleh sama persis dengan judul asli buku yang diulas. Judul resensi harus dibuat unik, metaforis, dan provokatif-intelek untuk memikat daya tarik pembaca."
+  },
+
+  // SOAL 10: FASE PENYUNTINGAN - Langkah Finalisasi (Mekanik: bs)
+  {
+    t: "pg",
+    stimulus: "<b>Cermati rantaian alur kerja resensator berikut:</b><br>" +
+              "• <b>Langkah 1:</b> Anda telah selesai membaca kritis novel target dan menandai lembar halaman yang unik.<br>" +
+              "• <b>Langkah 2:</b> Anda meringkas jalan cerita menjadi sebuah sinopsis alur yang padat tanpa membongkar akhir cerita.<br>" +
+              "• <b>Langkah 3:</b> Anda mengelompokkan catatan ke dalam matriks tabel kelebihan dan kekurangan buku.<br><br>" +
+              "<b>Kesimpulan Hasil:</b> <i>Semua data mentah hasil pembedahan isi buku kini sudah siap di tangan.</i>",
+    soal: "Berdasarkan rantaian prosedur di atas, kelanjutan aktivitas yang paling logis sebelum Anda mulai menulis draf panjang agar tulisan tidak keluar dari topik (melantur) adalah...",
+    opsi: [
+      "Menyusun kerangka tulisan berdasarkan bagan struktur resensi resmi (identitas, orientasi, sinopsis, evaluasi, rekomendasi)",
+      "Langsung mengirimkan catatan ringkas berupa tabel tersebut ke penerbit buku untuk dicetak",
+      "Mencari draf resensi orang lain di internet untuk menggabungkan ulasannya secara acak",
+      "Menghapus bagian catatan kelemahan buku agar durasi menulis menjadi lebih cepat",
+      "Membuat akun media sosial baru khusus untuk mempromosikan judul novel tersebut"
+    ],
+    j: 0,
+    msg: "Tepat sekali! Setelah data kelebihan/kekurangan terkumpul (Langkah 3), langkah prosedural berikutnya yang wajib dilakukan sebelum menulis draf panjang adalah menyusun kerangka tulisan (outline). Hal ini penting agar struktur resensi berimbang dan pembahasan tetap fokus pada koridor struktur resmi."
+  }
+];
+
+/* ##############################################################
+   #  BAGIAN B — MESIN APLIKASI (umumnya tidak perlu diubah)   #
+   ############################################################## */
+
+/* ---- Placeholder gambar otomatis bila aset belum tersedia ---- */
+function imgErr(el){
+  el.onerror=null;
+  const label=(el.alt||'gambar').replace(/[<>&]/g,'').slice(0,20);
+  const svg="<svg xmlns='http://www.w3.org/2000/svg' width='220' height='160'><rect width='100%' height='100%' rx='14' fill='#F1F5F9' stroke='#CBD5E1' stroke-width='3' stroke-dasharray='9'/><text x='50%' y='44%' font-size='44' text-anchor='middle'>🖼️</text><text x='50%' y='74%' font-size='15' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='#64748B'>"+label+"</text></svg>";
+  el.src="data:image/svg+xml;utf8,"+encodeURIComponent(svg);
+}
+/* ---- Terapkan CONFIG ke tampilan ---- */
+function setTxt(id,v){ const e=document.getElementById(id); if(e) e.textContent=v; }
+function setSrc(id,v){ const e=document.getElementById(id); if(e) e.setAttribute('src',v); }
+function applyConfig(){
+  const C=CONFIG;
+  setTxt('cfg-fase',C.fase); setTxt('cfg-judul',C.judul); setTxt('cfg-subjudul',C.subJudul);
+  setSrc('cfg-logo',C.logo); setSrc('cfg-bgjudul',C.bgJudul); setTxt('cfg-judul-menu',C.judul);
+  setTxt('cfg-mapel',C.mapel); setTxt('cfg-unit',C.unit); setTxt('cfg-subunit',C.subUnit); setTxt('cfg-tp',C.tp);
+  setTxt('cfg-nama',C.profil.nama); setTxt('cfg-nama2',C.profil.nama);
+  setTxt('cfg-instansi',C.profil.instansi); setTxt('cfg-jenis',C.profil.jenis); setSrc('cfg-foto',C.profil.foto);
+  document.title=C.judul+' — MPI';
+}
+
+/* ---- 1) SCALING PANGGUNG 16:9 ---- */
+const stage = document.getElementById('stage');
+function resizeStage(){
+  const w = window.innerWidth, h = window.innerHeight;
+  const scale = Math.min(w/1280, h/720);
+  stage.style.transform = 'scale(' + scale + ')';
+  stage.style.left = ((w - 1280*scale)/2) + 'px';
+  stage.style.top  = ((h - 720*scale)/2) + 'px';
+}
+window.addEventListener('resize', resizeStage); resizeStage();
+
+/* ---- 2) AUDIO ---- */
+let soundOn = true, globalVolume = 1;
+const AUDIO = {};
+function loadAudio(key, src){ try{ const a=new Audio(src); a.preload='auto'; AUDIO[key]=a; }catch(e){} }
+loadAudio('bgm','./asset/audio/bgm.mp3'); if(AUDIO['bgm']) AUDIO['bgm'].loop = true;
+loadAudio('klik','./asset/audio/sfx_klik.mp3');
+loadAudio('benar','./asset/audio/sfx_benar.mp3');
+loadAudio('salah','./asset/audio/sfx_salah.mp3');
+loadAudio('transisi','./asset/audio/sfx_transisi.mp3');
+loadAudio('bintang','./asset/audio/sfx_bintang.mp3');
+function play(key){
+  if(!soundOn || globalVolume === 0) return;
+  const a = AUDIO[key]; if(!a) return;
+  try{ a.volume = globalVolume; if(key !== 'bgm') a.currentTime=0; const p=a.play(); if(p&&p.catch) p.catch(()=>{}); } catch(e){}
+}
+function changeVolume(val){
+  globalVolume = parseFloat(val);
+  const btn = document.getElementById('sound-toggle');
+  if (globalVolume === 0){ soundOn=false; btn.textContent='🔇'; }
+  else { soundOn=true; btn.textContent = globalVolume<0.5?'🔉':'🔊'; if(AUDIO['bgm'] && AUDIO['bgm'].paused) play('bgm'); }
+  for(let k in AUDIO){ if(AUDIO[k]) AUDIO[k].volume = globalVolume; }
+}
+function toggleSound(){
+  const slider = document.getElementById('volume-slider'); const btn = document.getElementById('sound-toggle');
+  if(soundOn){ soundOn=false; slider.value=0; btn.textContent='🔇'; for(let k in AUDIO){ if(AUDIO[k]){ AUDIO[k].volume=0; if(k==='bgm') AUDIO[k].pause(); } } }
+  else { soundOn=true; globalVolume = globalVolume===0?1:globalVolume; slider.value=globalVolume; btn.textContent='🔊'; for(let k in AUDIO){ if(AUDIO[k]) AUDIO[k].volume=globalVolume; } play('bgm'); }
+}
+document.addEventListener('click', function(e){
+  const t = e.target.closest('[data-sfx]'); if(t && t.getAttribute('data-sfx') !== 'no') play('klik');
+});
+
+/* ---- EFEK VISUAL ---- */
+function triggerSalah(){ const el=document.getElementById('efek-salah'); if(el){ el.classList.add('nyala'); setTimeout(()=>el.classList.remove('nyala'),50);} }
+function showConfetti(){
+  const container=document.getElementById('stage');
+  const colors=['#E63946','#F4A261','#2ECC71','#E74C3C','#ffffff'];
+  for(let i=0;i<60;i++){
+    const conf=document.createElement('div'); conf.className='confetti';
+    conf.style.left='50%'; conf.style.top='50%';
+    conf.style.backgroundColor=colors[Math.floor(Math.random()*colors.length)];
+    const angle=Math.random()*Math.PI*2, velocity=100+Math.random()*400;
+    conf.style.setProperty('--tx', (Math.cos(angle)*velocity)+'px');
+    conf.style.setProperty('--ty', (Math.sin(angle)*velocity-200)+'px');
+    if(Math.random()>0.5) conf.style.borderRadius='50%';
+    container.appendChild(conf); setTimeout(()=>conf.remove(),1500);
+  }
+}
+
+/* ---- IDENTITAS ---- */
+let infoMurid = { nama:"Murid Hebat", sekolah:"-" };
+function simpanIdentitas(){
+  const nm=document.getElementById('in-nama').value.trim();
+  const sk=document.getElementById('in-sekolah').value.trim();
+  const pesan=document.getElementById('login-pesan');
+  if(!nm){ pesan.style.display='block'; return; }
+  infoMurid.nama=nm; infoMurid.sekolah=sk||"-";
+  closeModal('modal-login'); play('bgm'); goMenu();
+}
+
+/* ---- UTIL ---- */
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function getOffset(el, parent){ let top=0,left=0; while(el&&el!==parent){ top+=el.offsetTop; left+=el.offsetLeft; el=el.offsetParent; } return {top,left}; }
+function drawLine(el1, el2, containerId){
+  const wrap=document.getElementById(containerId);
+  if(!wrap) return;
+  let svg=wrap.querySelector('.jodoh-svg');
+  if(!svg){
+    svg=document.createElementNS('http://www.w3.org/2000/svg','svg'); svg.setAttribute('class','jodoh-svg');
+    svg.style.position='absolute'; svg.style.top='0'; svg.style.left='0'; svg.style.width='100%'; svg.style.height='100%'; svg.style.pointerEvents='none'; svg.style.zIndex='0';
+    wrap.appendChild(svg);
+  }
+  const o1=getOffset(el1,wrap), o2=getOffset(el2,wrap);
+  const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+  line.setAttribute('x1', o1.left+el1.offsetWidth); line.setAttribute('y1', o1.top+el1.offsetHeight/2);
+  line.setAttribute('x2', o2.left); line.setAttribute('y2', o2.top+el2.offsetHeight/2);
+  line.setAttribute('stroke','#27AE60'); line.setAttribute('stroke-width','5'); line.setAttribute('stroke-linecap','round'); line.setAttribute('class','jodoh-line');
+  svg.appendChild(line);
+}
+function setProgress(fillId, labelId, cur, total){ document.getElementById(fillId).style.width=(cur/total*100)+'%'; document.getElementById(labelId).textContent=cur+'/'+total; }
+function showFb(id,kind,msg){ const fb=document.getElementById(id); if(!fb) return; fb.className='feedback show '+kind; fb.innerHTML=msg; }
+
+/* ---- ROUTER ---- */
+function showScreen(id){
+  clearKumpul();
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const aw=document.getElementById('audio-widget'); if(aw) aw.style.display=(id==='scr-judul')?'none':'flex';
+  if(id!=='scr-judul') play('transisi'); resizeStage();
+}
+function goJudul(){ showScreen('scr-judul'); }
+function goMenu(){ showScreen('scr-menu'); }
+
+/* ============================================================
+   BELAJAR — satu frame: gambar kiri, teks kanan
+   ============================================================ */
+const belajar = { step:0 };
+function startBelajar(){ belajar.step=0; showScreen('scr-belajar'); renderBelajar(); }
+function renderBelajar(){
+  const total=MATERI.length;
+  setProgress('belajar-pfill','belajar-plabel', belajar.step+1, total);
+  const m=MATERI[belajar.step];
+  document.getElementById('belajar-sub').textContent=m.judul;
+  document.getElementById('belajar-prev').textContent = belajar.step===0 ? "☰ Menu" : "◀ Sebelumnya";
+  document.getElementById('belajar-next').textContent = belajar.step===total-1 ? "Selesai ✔" : "Selanjutnya ▶";
+  let kuisHTML='';
+  if(m.kuis){
+    kuisHTML=`<div class="belajar-kuis">
+      <p class="bk-tanya">✨ Ayo Tebak! &nbsp; ${m.kuis.tanya}</p>
+      <div class="bk-opsi">
+        <button class="btn btn-kuning" style="padding:10px 20px;font-size:18px;" onclick="cekKuisMini(this, ${m.kuis.j===0})">${m.kuis.o[0]}</button>
+        <button class="btn btn-kuning" style="padding:10px 20px;font-size:18px;" onclick="cekKuisMini(this, ${m.kuis.j===1})">${m.kuis.o[1]}</button>
+      </div></div>`;
+  }
+  document.getElementById('belajar-content').innerHTML = `
+    <div class="belajar-frame">
+      <div class="belajar-img-sisi"><img src="${m.img}" alt="${m.judul}" onerror="imgErr(this)"></div>
+      <div class="belajar-teks-sisi">
+        <h2>${m.judul}</h2>
+        <div class="belajar-intro">${m.intro}</div>
+        <div class="belajar-isi">${m.isi}</div>
+        ${kuisHTML}
+      </div>
+    </div>`;
+}
+function cekKuisMini(btn, isBenar){
+  play('klik'); btn.parentNode.querySelectorAll('button').forEach(b=>b.disabled=true);
+  if(isBenar){ btn.style.background='var(--hijau-tua)'; btn.style.color='#fff'; btn.innerHTML+=' ✔️'; play('benar'); showConfetti(); }
+  else { btn.style.background='var(--salah)'; btn.style.color='#fff'; btn.innerHTML+=' ❌'; play('salah'); triggerSalah(); }
+}
+function belajarNext(){ if(belajar.step < MATERI.length-1){ belajar.step++; renderBelajar(); } else goMenu(); }
+function belajarPrev(){ if(belajar.step > 0){ belajar.step--; renderBelajar(); } else goMenu(); }
+
+/* ============================================================
+   BERMAIN — 10 permainan (jodoh / klik / urut / kumpul / sambung)
+   ============================================================ */
+let skorBermain=0, main={step:0}, activeGame=null;
+function tambahSkor(val){ skorBermain=Math.max(0,skorBermain+val); document.getElementById('skor-bermain-angka').textContent=skorBermain; }
+function startBermain(){ main.step=0; skorBermain=0; tambahSkor(0); showScreen('scr-bermain'); renderBermain(); }
+function bermainNext(){ if(main.step<dataBermain.length-1){ main.step++; renderBermain(); } else { clearKumpul(); renderSkorBermain(); } }
+function bermainPrev(){
+  clearKumpul();
+  document.querySelector('#scr-bermain .nav-back').textContent="◀ Sebelumnya";
+  document.getElementById('bermain-next').textContent="Selanjutnya ▶";
+  if(main.step>0){ main.step--; renderBermain(); } else goMenu();
+}
+function renderBermain(){
+  clearKumpul();
+  setProgress('bermain-pfill','bermain-plabel', main.step+1, dataBermain.length);
+  document.getElementById('bermain-next').disabled=true;
+  const game=dataBermain[main.step];
+  document.getElementById('bermain-sub').textContent='Permainan '+(main.step+1)+': '+game.sub;
+  if(game.t==='jodoh') initJodoh(game);
+  else if(game.t==='klik') initKlik(game);
+  else if(game.t==='urut') initUrut(game);
+  else if(game.t==='kumpul') initKumpul(game);
+  else if(game.t==='sambung') initSambung(game);
+}
+/* ---- JODOH ---- */
+function initJodoh(game){
+  activeGame={ s:null, c:0, total:game.pairs.length };
+  let kHTML='', rHTML='';
+  game.pairs.forEach(p=>{ kHTML+=`<div class="pair-item" data-side="kiri" data-n="${p.n}" onclick="handleJodoh(this)">${p.teks}</div>`; });
+  shuffle(game.imgs).forEach(p=>{ rHTML+=`<div class="pair-item" data-side="kanan" data-n="${p.n}" onclick="handleJodoh(this)"><img src="${p.i}" class="img-pair" alt="${p.name}" onerror="imgErr(this)"><span>${p.name}</span></div>`; });
+  document.getElementById('bermain-content').innerHTML=`<div class="center-col" style="z-index:10;"><p class="akt-instruksi">${game.ins}</p><div class="jodoh-wrap" id="jw-main"><div class="jodoh-kol">${kHTML}</div><div class="jodoh-kol">${rHTML}</div></div><div class="feedback" id="play-fb"></div></div>`;
+}
+function handleJodoh(el){
+  if(el.classList.contains('locked')) return;
+  if(el.dataset.side==='kiri'){ document.querySelectorAll('#bermain-content [data-side="kiri"]').forEach(x=>x.classList.remove('sel')); el.classList.add('sel'); activeGame.s=el; play('klik'); return; }
+  if(!activeGame.s){ showFb('play-fb','no','❌ Pilih kotak di sebelah kiri dahulu.'); return; }
+  if(el.dataset.n===activeGame.s.dataset.n){
+    play('benar'); tambahSkor(10); showConfetti();
+    el.classList.add('locked'); activeGame.s.classList.add('locked'); drawLine(activeGame.s,el,'jw-main');
+    activeGame.s.classList.remove('sel'); activeGame.s=null; activeGame.c++;
+    showFb('play-fb','ok','✅ <b>Cocok! (+10 poin)</b>');
+    if(activeGame.c===activeGame.total){ document.getElementById('bermain-next').disabled=false; showFb('play-fb','ok','🎉 <b>Hebat! Semua berhasil dicocokkan.</b>'); }
+  } else {
+    play('salah'); tambahSkor(-5); triggerSalah(); el.classList.add('salah'); setTimeout(()=>el.classList.remove('salah'),400);
+    showFb('play-fb','no','❌ <b>Belum tepat (-5 poin).</b>');
+  }
+}
+/* ---- KLIK ---- */
+function initKlik(game){
+  const opsi=shuffle(game.opsi);
+  activeGame={ c:0, total:game.opsi.filter(o=>o.b).length };
+  let html='';
+  opsi.forEach((o,i)=> html+=`<div class="obj-card" id="oc-${i}"><img src="${o.imgPath}" class="img-obj" alt="${o.t}" onerror="imgErr(this)"><span>${o.t}</span></div>`);
+  document.getElementById('bermain-content').innerHTML=`<div class="center-col"><p class="akt-instruksi">${game.ins}</p><div class="scene-grid">${html}</div><div class="feedback" id="play-fb"></div></div>`;
+  opsi.forEach((o,i)=>{ const el=document.getElementById('oc-'+i); el.onclick=()=>handleKlik(el,o.b,o.msg); });
+}
+function handleKlik(el,isBenar,msg){
+  if(el.classList.contains('benar')||el.classList.contains('salah')) return;
+  if(isBenar){
+    play('benar'); tambahSkor(20); showConfetti(); el.classList.add('benar'); activeGame.c++;
+    showFb('play-fb','ok',`✅ <b>Tepat! (+20 poin)</b><br>${msg}`);
+    if(activeGame.c===activeGame.total) document.getElementById('bermain-next').disabled=false;
+  } else {
+    play('salah'); tambahSkor(-5); el.classList.add('salah'); triggerSalah();
+    showFb('play-fb','no',`❌ <b>Kurang tepat (-5 poin).</b><br>${msg}`);
+    setTimeout(()=>el.classList.remove('salah'),500);
+  }
+}
+/* ---- URUT ---- */
+function initUrut(game){ activeGame={g:game}; do{ activeGame.now=shuffle(game.urut); }while(activeGame.now.join('|')===game.urut.join('|')); drawUrutUI(); }
+function drawUrutUI(){
+  let items='';
+  activeGame.now.forEach((t,i)=>{
+    items+=`<div class="urut-item"><span class="num">${i+1}</span><span>${t}</span>
+      <button class="btn btn-kuning" onclick="moveUrut(${i},-1)" ${i===0?'disabled':''}>▲</button>
+      <button class="btn btn-kuning" onclick="moveUrut(${i},1)" ${i===activeGame.now.length-1?'disabled':''}>▼</button></div>`;
+  });
+  document.getElementById('bermain-content').innerHTML=`<div class="center-col" style="justify-content:flex-start; overflow-y:auto;"><p class="akt-instruksi" style="margin-bottom:10px;">${activeGame.g.ins}</p><div style="width:100%;">${items}</div><button class="btn btn-biru" style="height:60px;margin-top:10px;font-size:22px" onclick="checkUrut()">Periksa Urutan</button><div class="feedback" id="play-fb"></div></div>`;
+}
+function moveUrut(i,dir){ play('klik'); const j=i+dir; if(j<0||j>=activeGame.now.length) return; [activeGame.now[i],activeGame.now[j]]=[activeGame.now[j],activeGame.now[i]]; drawUrutUI(); }
+function checkUrut(){
+  if(activeGame.now.join('|')===activeGame.g.urut.join('|')){ play('benar'); tambahSkor(20); showConfetti(); showFb('play-fb','ok','✅ <b>Urutan tepat! (+20 poin)</b>'); document.getElementById('bermain-next').disabled=false; }
+  else { play('salah'); tambahSkor(-5); triggerSalah(); showFb('play-fb','no','❌ <b>Belum tepat (-5 poin).</b> Coba lagi!'); }
+}
+/* ---- KUMPUL (ketuk berwaktu) ---- */
+let kumpulTimer=null, kumpulSpawn=null, kumpulCollected=0, kumpulTime=0, activeKumpul={benar:'',salah:[]};
+function clearKumpul(){ if(kumpulTimer){clearInterval(kumpulTimer);kumpulTimer=null;} if(kumpulSpawn){clearInterval(kumpulSpawn);kumpulSpawn=null;} }
+function initKumpul(game){
+  clearKumpul(); kumpulCollected=0; kumpulTime=30; activeKumpul={ benar:game.benar, salah:game.salah||[] };
+  document.getElementById('bermain-content').innerHTML=`
+    <div class="center-col" style="justify-content:flex-start;">
+      <p class="akt-instruksi">${game.ins}</p>
+      <div class="kumpul-hud"><div class="hud-box hud-time">⏱️ <span id="kumpul-time">30</span> dtk</div><div class="hud-box hud-coll">⭐ Terkumpul: <span id="kumpul-coll">0</span></div></div>
+      <div class="kumpul-area" id="kumpul-area"></div>
+      <div class="feedback" id="play-fb"></div>
+    </div>`;
+  kumpulTimer=setInterval(()=>{ kumpulTime--; const t=document.getElementById('kumpul-time'); if(t)t.textContent=kumpulTime; if(kumpulTime<=0) endKumpul(); },1000);
+  kumpulSpawn=setInterval(spawnFlag,650); spawnFlag(); spawnFlag(); spawnFlag();
+}
+function spawnFlag(){
+  const area=document.getElementById('kumpul-area'); if(!area) return;
+  const benar=Math.random()<0.6;
+  const f=document.createElement('div'); f.className='kumpul-flag';
+  const img= benar ? activeKumpul.benar : (activeKumpul.salah.length? activeKumpul.salah[Math.floor(Math.random()*activeKumpul.salah.length)] : activeKumpul.benar);
+  f.innerHTML=`<img src="${img}" alt="objek" onerror="imgErr(this)">`;
+  const maxX=Math.max(0,area.clientWidth-100), maxY=Math.max(0,area.clientHeight-110);
+  f.style.left=(Math.random()*maxX)+'px'; f.style.top=(Math.random()*maxY)+'px';
+  f.onclick=()=>tapFlag(f,benar); area.appendChild(f);
+  setTimeout(()=>{ if(f.parentNode) f.remove(); },1700);
+}
+function tapFlag(f,benar){
+  if(!f.parentNode) return;
+  if(benar){ play('benar'); kumpulCollected++; tambahSkor(5); const c=document.getElementById('kumpul-coll'); if(c)c.textContent=kumpulCollected; f.remove(); }
+  else { play('salah'); tambahSkor(-3); triggerSalah(); f.style.filter='grayscale(1) brightness(0.7)'; setTimeout(()=>{ if(f.parentNode) f.remove(); },200); }
+}
+function endKumpul(){
+  clearKumpul();
+  const area=document.getElementById('kumpul-area');
+  if(area) area.innerHTML=`<div style="display:flex;height:100%;align-items:center;justify-content:center;flex-direction:column;gap:10px;"><div style="font-size:64px;">🎉</div><div style="font-size:30px;font-weight:900;color:var(--primary-tua);">Waktu Habis!</div></div>`;
+  showConfetti(); play('bintang');
+  showFb('play-fb','ok',`⭐ <b>Kamu mengumpulkan ${kumpulCollected} objek benar!</b> Tekan Selanjutnya ▶`);
+  document.getElementById('bermain-next').disabled=false;
+}
+/* ---- SAMBUNG ---- */
+let sambungStep=0, activeSambung=null;
+function initSambung(game){ sambungStep=0; activeSambung=game; drawSambung(); }
+function drawSambung(){
+  const g=activeSambung;
+  if(sambungStep>=g.steps.length){
+    document.getElementById('bermain-content').innerHTML=`<div class="center-col"><div class="akhir" style="flex:none;"><div style="font-size:60px;">🎯</div><h2 style="font-size:34px;">Lengkap!</h2><div class="sambung-lirik" style="font-size:22px;margin-top:10px;">${g.hasil}</div><p style="font-size:20px;margin-top:14px;">Hebat! Tekan <b>Selanjutnya ▶</b></p></div></div>`;
+    return;
+  }
+  const s=g.steps[sambungStep];
+  let btns=''; shuffle([s.benar,...s.salah]).forEach(o=> btns+=`<button class="sambung-btn" onclick="cekSambung(this, ${o===s.benar})">${o}</button>`);
+  document.getElementById('bermain-content').innerHTML=`<div class="center-col"><p class="akt-instruksi">${g.ins} (${sambungStep+1}/${g.steps.length})</p><div class="sambung-lirik">${s.prev}</div><div class="sambung-opsi">${btns}</div><div class="feedback" id="play-fb"></div></div>`;
+}
+function cekSambung(btn,benar){
+  document.querySelectorAll('.sambung-btn').forEach(b=>b.style.pointerEvents='none');
+  if(benar){
+    btn.classList.add('benar'); play('benar'); tambahSkor(10); showConfetti(); showFb('play-fb','ok','✅ <b>Tepat! (+10 poin)</b>');
+    sambungStep++;
+    setTimeout(()=>{ if(sambungStep>=activeSambung.steps.length) document.getElementById('bermain-next').disabled=false; drawSambung(); },900);
+  } else {
+    btn.classList.add('salah'); play('salah'); tambahSkor(-5); triggerSalah(); showFb('play-fb','no','❌ <b>Belum tepat (-5 poin).</b> Coba lagi!');
+    setTimeout(()=> document.querySelectorAll('.sambung-btn').forEach(b=>{ b.style.pointerEvents='auto'; b.classList.remove('salah'); }),800);
+  }
+}
+function renderSkorBermain(){
+  document.getElementById('bermain-sub').textContent='Selesai';
+  document.getElementById('bermain-next').disabled=true; play('bintang');
+  document.getElementById('bermain-content').innerHTML=`
+    <div class="akhir"><h2>🏆 Permainan Selesai!</h2>
+      <div class="identitas">${infoMurid.nama} • ${infoMurid.sekolah}</div>
+      <p style="font-size:24px;margin-top:20px;">Total Skor Bermain Kamu:</p>
+      <p class="skor-angka">${skorBermain}</p>
+      <div style="display:flex;gap:20px;margin-top:20px">
+        <button class="btn btn-biru" style="height:60px;padding:0 30px;font-size:20px" onclick="startBermain()">🔄 Main Lagi</button>
+        <button class="btn btn-merah" style="height:60px;padding:0 30px;font-size:20px" onclick="goMenu()">☰ Menu Utama</button>
+      </div></div>`;
+}
+
+/* ============================================================
+   BERLATIH — 10 soal (pg / bs / drag_word / pg_kompleks / jodoh)
+   ============================================================ */
+let latih={ step:0, skor:0, state:[] };
+function startBerlatih(){ latih={step:0,skor:0,state:[]}; dtLatih.forEach((_,i)=>latih.state[i]={done:false,attempted:false}); showScreen('scr-berlatih'); renderBerlatih(); }
+function berlatihNext(){ if(latih.step<dtLatih.length){ latih.step++; renderBerlatih(); } }
+function berlatihPrev(){
+  document.querySelector('#scr-berlatih .nav-back').textContent="◀ Sebelumnya";
+  document.getElementById('berlatih-next').textContent="Selanjutnya ▶";
+  if(latih.step>0){ latih.step--; renderBerlatih(); } else goMenu();
+}
+function lockLatih(){ document.querySelectorAll('.opsi, .bs-btn, .opsi-kompleks, .word-btn, .pair-item, #btn-cek').forEach(el=>el.style.pointerEvents='none'); }
+function restoreFeedback(q){ if(latih.state[latih.step].done){ setTimeout(()=>{ showFb('bl-fb','ok',`✅ <b>Sudah dijawab benar!</b><br>${q.msg||''}`); lockLatih(); },50); } }
+function renderBerlatih(){
+  if(latih.step>=dtLatih.length){ renderSkorLatih(); return; }
+  setProgress('berlatih-pfill','berlatih-plabel', latih.step+1, dtLatih.length);
+  document.getElementById('berlatih-next').disabled=!latih.state[latih.step].done;
+  const q=dtLatih[latih.step], c=document.getElementById('berlatih-content');
+  if(q.t==='pg') r_PG(c,q);
+  else if(q.t==='bs') r_BS(c,q);
+  else if(q.t==='pg_kompleks') r_PG_Komp(c,q);
+  else if(q.t==='drag_word') r_Drag(c,q);
+  else if(q.t==='jodoh') r_JodohLatih(c,q);
+  restoreFeedback(q);
+}
+function ulangiLatih(){ play('klik'); renderBerlatih(); }
+function evLatih(benar){
+  const q=dtLatih[latih.step], st=latih.state[latih.step];
+  if(benar){ st.done=true; if(!st.attempted) latih.skor++; play('benar'); showConfetti(); showFb('bl-fb','ok',`✅ <b>Benar!</b><br>${q.msg||''}`); document.getElementById('berlatih-next').disabled=false; lockLatih(); }
+  else { st.attempted=true; play('salah'); triggerSalah(); showFb('bl-fb','no',`❌ <b>Kurang tepat.</b><br>${q.msg||''}<div style="margin-top:14px;"><button class="btn btn-kuning" style="height:48px;padding:0 30px;font-size:18px" onclick="ulangiLatih()">🔄 Coba Lagi</button></div>`); lockLatih(); }
+}
+/* Sisi kiri (pertanyaan + gambar/stimulus opsional) untuk tata letak dua sisi */
+function soalKiri(q){
+  const gbr  = q.img      ? `<img src="${q.img}" class="soal-img" alt="Ilustrasi soal" onerror="imgErr(this)">` : '';
+  const stim = q.stimulus ? `<div class="soal-stimulus">${q.stimulus}</div>` : '';
+  return `<div class="soal-kiri"><div class="soal-label">Pertanyaan</div>${stim}<div class="soal-teks">${q.soal}</div>${gbr}</div>`;
+}
+function r_PG(c,q){
+  let opsi='';
+  q.opsi.forEach((o,i)=> opsi+=`<div class="opsi ${latih.state[latih.step].done && i===q.j ? 'benar':''}" onclick="if(!latih.state[latih.step].done){ play('klik'); this.classList.add(${i===q.j}?'benar':'salah'); evLatih(${i===q.j}); }"><span class="bul">${String.fromCharCode(65+i)}</span>${o}</div>`);
+  c.innerHTML=`<div class="soal-split">${soalKiri(q)}<div class="opsi-kanan"><div class="opsi-list">${opsi}</div><div class="feedback" id="bl-fb"></div></div></div>`;
+}
+function r_BS(c,q){
+  c.innerHTML=`<div class="center-col"><div class="soal">${q.soal}</div><div class="bs-grid"><button class="bs-btn bs-benar" onclick="if(!latih.state[latih.step].done){ play('klik'); evLatih(${true===q.j}); }">✔ BENAR</button><button class="bs-btn bs-salah" onclick="if(!latih.state[latih.step].done){ play('klik'); evLatih(${false===q.j}); }">✘ SALAH</button></div><div class="feedback" id="bl-fb"></div></div>`;
+}
+function r_PG_Komp(c,q){
+  latih.temp=[]; let opsi='';
+  q.opsi.forEach((o,i)=> opsi+=`<div class="opsi opsi-kompleks" id="pk-${i}" onclick="toggleKomp(${i})"><span class="bul">${String.fromCharCode(65+i)}</span>${o}</div>`);
+  c.innerHTML=`<div class="soal-split">${soalKiri(q)}<div class="opsi-kanan"><div class="opsi-list">${opsi}</div><button class="btn btn-biru" id="btn-cek" style="height:50px;margin-top:4px;font-size:19px" onclick="cekKomp()">Periksa Jawaban</button><div class="feedback" id="bl-fb"></div></div></div>`;
+}
+function toggleKomp(i){ if(latih.state[latih.step].done) return; const el=document.getElementById(`pk-${i}`); play('klik'); el.classList.toggle('terpilih'); const idx=latih.temp.indexOf(i); if(idx>-1) latih.temp.splice(idx,1); else latih.temp.push(i); }
+function cekKomp(){
+  const q=dtLatih[latih.step];
+  const benar=latih.temp.length===q.j.length && latih.temp.every(v=>q.j.includes(v));
+  if(benar){ document.querySelectorAll('.opsi-kompleks').forEach((el,i)=>{ if(q.j.includes(i)) el.classList.add('benar'); }); }
+  evLatih(benar);
+}
+function r_Drag(c,q){
+  let words=''; q.w.forEach((w,i)=> words+=`<button class="word-btn" id="wb-${i}" onclick="tapWord(this, '${w.replace(/'/g,"\\'")}')">${w}</button>`);
+  c.innerHTML=`<div class="center-col"><div class="kalimat-drag" id="k-drag">${q.soal}</div><div class="word-pool">${words}</div><button class="btn btn-biru" id="btn-cek" style="height:56px;margin-top:20px;font-size:20px" onclick="cekDrag()">Periksa</button><div class="feedback" id="bl-fb"></div></div>`;
+  setTimeout(()=> document.querySelectorAll('#k-drag .blank-slot').forEach(b=>b.addEventListener('click',()=>tapBlank(b))),50);
+}
+function tapWord(btn,w){
+  if(latih.state[latih.step].done) return;
+  const blanks=Array.from(document.querySelectorAll('#k-drag .blank-slot'));
+  const target=blanks.find(b=>!b.classList.contains('terisi'));
+  if(target){ play('klik'); target.textContent=w; target.classList.add('terisi'); btn.classList.add('dipakai'); target.dataset.wb=btn.id; }
+}
+function tapBlank(blank){
+  if(latih.state[latih.step].done || !blank.classList.contains('terisi')) return;
+  play('klik'); const btn=document.getElementById(blank.dataset.wb); if(btn) btn.classList.remove('dipakai');
+  blank.textContent='___'; blank.classList.remove('terisi'); delete blank.dataset.wb;
+}
+function cekDrag(){
+  const q=dtLatih[latih.step];
+  const ans=Array.from(document.querySelectorAll('#k-drag .blank-slot')).map(b=>b.textContent.trim());
+  evLatih(ans.join('|')===q.j.join('|'));
+}
+function r_JodohLatih(c,q){
+  activeGame={ s:null, c:0, t:q.pairs.length };
+  let k='', r='';
+  shuffle(q.pairs).forEach(p=>{ k+=`<div class="pair-item" data-side="kiri" data-n="${p.n}" onclick="latJodohLatih(this)"><span>${p.t}</span></div>`; });
+  shuffle(q.imgs).forEach(p=>{ r+=`<div class="pair-item" data-side="kanan" data-n="${p.n}" onclick="latJodohLatih(this)"><img src="${p.i}" class="img-pair" alt="${p.name}" onerror="imgErr(this)"><span>${p.name}</span></div>`; });
+  c.innerHTML=`<div class="center-col" style="z-index:10;"><div class="soal">${q.soal}</div><div class="jodoh-wrap" id="jw-latih"><div class="jodoh-kol">${k}</div><div class="jodoh-kol">${r}</div></div><div class="feedback" id="bl-fb"></div></div>`;
+}
+function latJodohLatih(el){
+  if(latih.state[latih.step].done || el.classList.contains('locked')) return;
+  if(el.dataset.side==='kiri'){ document.querySelectorAll('#berlatih-content [data-side="kiri"]').forEach(x=>x.classList.remove('sel')); el.classList.add('sel'); activeGame.s=el; play('klik'); return; }
+  if(!activeGame.s) return;
+  if(el.dataset.n===activeGame.s.dataset.n){
+    play('klik'); el.classList.add('locked'); activeGame.s.classList.add('locked','benar'); drawLine(activeGame.s,el,'jw-latih');
+    activeGame.s.classList.remove('sel'); activeGame.s=null; activeGame.c++;
+    if(activeGame.c===activeGame.t) evLatih(true);
+  } else { evLatih(false); }
+}
+function renderSkorLatih(){
+  document.getElementById('berlatih-sub').textContent='Selesai';
+  document.getElementById('berlatih-next').disabled=true;
+  const total=dtLatih.length, persen=Math.round(latih.skor/total*100);
+  let pesan = persen>=80?'🎉 <b>Luar biasa! Pemahamanmu sudah sangat baik.</b>' : persen>=50?'Bagus! Ayo pelajari lagi bagian yang belum tepat.' : 'Tetap semangat! Ulangi materi Belajar lalu kerjakan lagi.';
+  play('bintang');
+  document.getElementById('berlatih-content').innerHTML=`
+    <div class="akhir"><h2>Kerja Bagus, Murid Hebat!</h2>
+      <div class="identitas">${infoMurid.nama} • ${infoMurid.sekolah}</div>
+      <p style="font-size:24px;margin-top:20px;">Jawaban benarmu:</p>
+      <p class="skor-angka">${latih.skor} <span style="font-size:40px;color:var(--tinta)">dari ${total}</span></p>
+      <p style="font-size:26px;font-weight:800;color:var(--primary);margin:0 0 10px;">Skor Akhir: ${persen}</p>
+      <p style="font-size:20px;margin-bottom:10px;">${pesan}</p>
+      <div style="display:flex;gap:20px;margin-top:10px">
+        <button class="btn btn-biru" style="height:60px;padding:0 30px;font-size:20px" onclick="startBerlatih()">🔄 Ulangi Ujian</button>
+        <button class="btn btn-merah" style="height:60px;padding:0 30px;font-size:20px" onclick="goMenu()">☰ Menu Utama</button>
+      </div></div>`;
+}
+
+/* ---- MODAL ---- */
+function openModal(id){ document.getElementById(id).classList.add('show'); play('transisi'); }
+function closeModal(id){ document.getElementById(id).classList.remove('show'); play('klik'); }
+document.querySelectorAll('.modal-bg').forEach(m=>{ m.addEventListener('click', e=>{ if(e.target===m) closeModal(m.id); }); });
+
+/* ---- INISIALISASI ---- */
+applyConfig();
+</script>
+</body>
+</html>
